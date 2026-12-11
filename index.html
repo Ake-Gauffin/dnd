@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#6e140d">
+<title>Fira – tracker</title>
+<meta name="claude:search" content="En karaktärstracker för D&D 5e med Fira Bofinir som standard. Man bockar av spell slots, ändrar HP, sorcery points och hit dice, kastar spells med automatiska skadeslag, slår tärningar och tar short och long rest. Andra karaktärer kan läsas in från D&D Beyond-PDF:er. Mörk eld- och frostdesign med gnistor, på svenska eller engelska.">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--fire:#e2482a;--ember:#ff9a3c;--gold:#ffc861;--frost:#5fb3d9;--deep:#6e140d;--spark:#ffd36b;--bg:light-dark(color-mix(in srgb,var(--fire) 7%,#fff),color-mix(in srgb,var(--deep) 30%,#0a0707));--card:light-dark(#fff,color-mix(in srgb,var(--deep) 35%,#141010));--ink:light-dark(color-mix(in srgb,var(--deep) 60%,#111),#f6ece6);--mute:light-dark(color-mix(in srgb,var(--deep) 45%,#777),color-mix(in srgb,var(--ember) 35%,#bbb));--line:light-dark(color-mix(in srgb,var(--fire) 18%,#fff),color-mix(in srgb,var(--fire) 22%,#1a1414))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;margin:0;line-height:1.05}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
+main{max-width:680px;margin:0 auto;padding:0 16px 90px}
+section{background:var(--card);border-radius:20px;padding:16px;margin-top:14px;border:1px solid var(--line);box-shadow:0 1px 0 #fff1 inset,0 8px 24px color-mix(in srgb,var(--fire) 9%,transparent)}
+h2{font-size:19px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h2 small{font:600 14px Inter,sans-serif;color:var(--mute)}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:relative;overflow:hidden;background:radial-gradient(120% 140% at 85% 20%,var(--ember) 0,var(--fire) 35%,var(--deep) 70%,#0a0606 100%);transition:background .4s;color:#fff;padding:22px 16px 26px}
+.hg{position:relative;z-index:1;max-width:680px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) clamp(140px,42vw,240px);gap:16px;align-items:center}
+header h1{font-size:clamp(34px,9.5vw,54px);font-weight:900;text-shadow:0 3px 18px var(--fire)}
+header p{margin:8px 0 0;opacity:.95;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chips b{background:#0005;border:1px solid color-mix(in srgb,var(--gold) 40%,transparent);border-radius:10px;padding:3px 9px;font-size:13px}
+#cPic{cursor:pointer;position:relative}
+#cPic::after{content:attr(data-h);position:absolute;right:8px;bottom:8px;background:#000a;color:#fff;font:700 12px Inter,sans-serif;padding:4px 8px;border-radius:8px}
+img.por{aspect-ratio:1;object-fit:cover}
+.por,.emb{width:100%;height:auto;display:block;border-radius:24px;border:3px solid var(--gold);box-shadow:0 0 0 6px color-mix(in srgb,var(--ember) 20%,transparent),0 14px 40px #000a;animation:pulse 3.5s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--ember) 15%,transparent),0 14px 50px color-mix(in srgb,var(--fire) 55%,transparent)}}
+.fx{position:absolute;inset:0;pointer-events:none}
+.em{position:absolute;bottom:-10px;width:5px;height:5px;border-radius:50%;background:var(--spark);box-shadow:0 0 8px 2px var(--ember);animation:rise linear infinite;opacity:0}
+.sn{position:absolute;top:-8px;width:4px;height:4px;border-radius:50%;background:#e6f7ff;opacity:.8;animation:fall linear infinite}
+@keyframes rise{10%{opacity:1}100%{transform:translate(var(--dx),-260px);opacity:0}}
+@keyframes fall{100%{transform:translate(var(--dx),300px);opacity:0}}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav>div{max-width:680px;margin:0 auto;display:flex;gap:2px;overflow-x:auto;padding:4px 10px;align-items:center}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:700;font-size:15px;padding:12px 10px}
+.tb{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
+.nb{font-weight:800;padding:0 14px;background:#0006;color:#fff;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}
+.nb.f{background:#fff;color:var(--deep)}
+.conc{display:none;margin:12px auto 0;max-width:680px;background:linear-gradient(90deg,#5fb3d9,#8fd3f0);color:#06283a;border-radius:16px;padding:8px 12px;align-items:center;gap:10px;font-weight:700}
+.conc.on{display:flex}
+.conc span{flex:1}
+.conc button{background:#06283a;color:#fff;padding:0 12px;font-size:14px}
+</style>
+<header>
+ <div class="fx" id="fx"></div>
+ <div class="hg"><div class="tb"><button class="nb" id="bChar" data-t="chars"></button><button class="nb f" id="lang">EN</button></div><div><h1 id="cName"></h1><p id="cSub"></p><div class="chips" id="chips"></div></div><div id="cPic"></div></div>
+</header>
+<nav><div><a href="#top">Status</a><a href="#dice" data-t="dice"></a><a href="#spells">Spells</a><a href="#features">Features</a><a href="#stats">Stats</a></div></nav>
+<main>
+<div class="conc" id="conc"><span id="concTxt"></span><button id="concDrop" data-t="drop"></button></div>
+
+<style>
+.big{font:900 52px/1 Cinzel,serif}
+.big span{font-size:24px;color:var(--mute)}
+.bar{height:20px;border-radius:10px;background:var(--line);overflow:hidden;margin:8px 0 12px;position:relative}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--deep),var(--fire),var(--ember),var(--gold));transition:width .4s;box-shadow:0 0 14px var(--ember)}
+.bar i.low{background:linear-gradient(90deg,#6b0d0d,#c0201a);animation:throb 1s infinite}
+@keyframes throb{50%{opacity:.6}}
+.row input{width:84px;font:16px Inter;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.dmg{background:var(--fire);color:#fff;padding:0 16px;font-weight:800}
+.heal{background:#3d8a4f;color:#fff;padding:0 16px;font-weight:800}
+.tmp{background:var(--frost);color:#06283a;padding:0 16px;font-weight:800}
+.qk{background:var(--line);padding:0 12px;font-weight:700}
+</style>
+<section id="top">
+  <h2><span>Hit points</span> <small id="tempLbl"></small></h2>
+  <div class="big" id="hpTxt"></div>
+  <div class="bar"><i id="hpBar"></i></div>
+  <div class="row">
+    <button class="qk" data-q="1">1</button><button class="qk" data-q="5">5</button><button class="qk" data-q="10">10</button>
+    <input id="amt" type="number" inputmode="numeric" min="0" value="5" aria-label="Antal">
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button class="dmg" id="bDmg" data-t="dmg"></button><button class="heal" id="bHeal" data-t="heal"></button><button class="tmp" id="bTmp">Temp HP</button>
+  </div>
+  <p class="note" id="defNote"></p>
+</section>
+
+<style>
+.lvl{display:grid;grid-template-columns:3.4em minmax(0,1fr);align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.lvl:first-child{border-top:0}
+.lvl b{font-family:Cinzel,serif}
+.pips{display:flex;flex-wrap:wrap;gap:8px}
+.pip{width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--spark),var(--ember) 35%,var(--fire) 75%,var(--deep));box-shadow:0 0 12px color-mix(in srgb,var(--ember) 60%,transparent);transition:transform .15s,box-shadow .15s}
+.pip:active{transform:scale(.9)}
+.pip.used{background:var(--line);box-shadow:none;transform:scale(.82)}
+.pip.extra{outline:2px dashed var(--frost);outline-offset:2px}
+.pip.f{background:radial-gradient(circle at 35% 30%,#ffffff,#bfe6f7 35%,var(--frost) 80%);box-shadow:0 0 12px #5fb3d999}
+.pip.f.used{background:var(--line);box-shadow:none}
+.sp{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sp .big{min-width:2.4em;text-align:center;color:var(--ember)}
+.pm{width:48px;background:var(--line);font-size:24px;font-weight:800}
+.mk{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:12px}
+.mk button{background:var(--bg);border:1px solid var(--line);padding:6px 10px;text-align:left;font-size:14px}
+.ab{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.ab:first-child{border-top:0}
+.ab span{font-size:13px;color:var(--mute);display:block}
+.ds{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px}
+.ds div{display:flex;gap:6px;align-items:center;font-size:14px}
+.chk{width:36px;height:36px;min-height:36px;border-radius:50%;border:2px solid var(--line);background:none}
+.chk.on.s{background:#3d8a4f;border-color:#3d8a4f}.chk.on.fl{background:var(--fire);border-color:var(--fire)}
+.rest{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.rest button{font-weight:800;padding:0 8px}
+#bShort{background:var(--frost);color:#06283a}#bLong{background:linear-gradient(135deg,var(--fire),var(--ember));color:#fff}#bUndo{background:var(--line)}
+</style>
+<section id="slotSec">
+  <h2><span>Spell slots</span> <small data-t="tap"></small></h2>
+  <div id="slots"></div>
+</section>
+<section id="spSec">
+  <h2><span>Sorcery points</span> <small id="spMaxL"></small></h2>
+  <div class="sp"><button class="pm" id="spM" aria-label="−">−</button><div class="big" id="spTxt"></div><button class="pm" id="spP" aria-label="+">+</button></div>
+  <p class="note">Quickened 2 SP · Twinned 1 SP · Sorcery Incarnate 2 SP</p>
+  <div class="mk" id="mk"></div>
+  <p class="note" data-t="n2"></p>
+</section>
+<section id="abSec">
+  <h2><span data-t="abil"></span> <small data-t="perrest"></small></h2>
+  <div id="abil"></div>
+</section>
+<section>
+  <h2><span>Hit dice</span> <small id="hdNote"></small></h2>
+  <div class="pips" id="hd"></div>
+  <h2 style="margin-top:16px">Death saves</h2>
+  <div class="ds"><div><span data-t="succ"></span> <span id="dsS"></span></div><div><span data-t="fail"></span> <span id="dsF"></span></div></div>
+  <div class="rest"><button id="bUndo" data-t="undo"></button><button id="bShort">Short rest</button><button id="bLong">Long rest</button></div>
+</section>
+
+<style>
+.dz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.dz button{background:linear-gradient(160deg,color-mix(in srgb,var(--deep) 55%,#000),var(--deep));color:var(--gold);font:800 18px Cinzel,serif;min-height:56px;border:1px solid color-mix(in srgb,var(--ember) 35%,transparent)}
+.mode{display:flex;gap:6px;margin:10px 0}
+.mode button{flex:1;background:var(--bg);border:1px solid var(--line);font-weight:700;font-size:14px}
+.mode button.on{background:var(--frost);color:#06283a;border-color:var(--frost)}
+.res{margin-top:12px;border-radius:18px;background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--ember) 22%,transparent),transparent 70%),var(--bg);border:1px solid var(--line);padding:14px;text-align:center;min-height:120px}
+.res .n{font:900 64px/1 Cinzel,serif;color:var(--fire);display:inline-block}
+.res .n.crit{color:var(--gold);text-shadow:0 0 22px var(--ember)}
+.res .n.fumble{color:var(--mute)}
+.res .n.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.3) rotate(-30deg);opacity:0}100%{transform:none;opacity:1}}
+.res p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.res .lb{font-weight:800;color:var(--ink);font-size:15px}
+.atk{display:grid;gap:8px;margin-top:12px}
+.atk>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:6px 6px 6px 12px}
+.atk b{font-size:15px}.atk span{font-size:13px;color:var(--mute);display:block}
+.atk button{padding:0 12px;font-weight:800;font-size:14px}
+.a1{background:var(--frost);color:#06283a}.a2{background:var(--fire);color:#fff}
+.hist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hist i{font-style:normal;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:2px 8px}
+</style>
+<section id="dice">
+  <h2><span data-t="dice"></span> <small data-t="diceS"></small></h2>
+  <div class="dz" id="dz"></div>
+  <div class="mode" id="mode"></div>
+  <div class="res" id="res"><p class="lb" data-t="pick"></p></div>
+  <div class="hist" id="hist"></div>
+  <h2 style="margin-top:16px"><span data-t="attacks"></span></h2>
+  <div class="atk" id="atk"></div>
+</section>
+
+<style>
+.flt{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.flt button{flex:none;padding:0 14px;background:var(--bg);border:1px solid var(--line);font-size:14px;font-weight:700}
+.flt button.on{background:var(--fire);color:#fff;border-color:var(--fire)}
+details{border-top:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary b{display:block}
+summary span{font-size:13px;color:var(--mute)}
+.tag{font-style:normal;font-size:12px;font-weight:800;padding:3px 8px;border-radius:8px;background:var(--line);white-space:nowrap}
+.tag.fire{background:linear-gradient(135deg,var(--fire),var(--ember));color:#fff}
+.body{padding:0 0 12px;font-size:15px}
+.body p{margin:4px 0;white-space:pre-line}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.meta i{font-style:normal;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:2px 8px}
+.cast{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cast button{background:var(--fire);color:#fff;font-weight:800;padding:0 14px;font-size:14px}
+.cast .rl{background:var(--frost);color:#06283a}
+.lh{font:700 15px Cinzel,serif;color:var(--fire);margin:16px 0 2px}
+</style>
+<section id="spells">
+  <h2><span>Spells</span> <small id="dcL"></small></h2>
+  <div class="flt" id="flt"></div>
+  <div id="spl"></div>
+  <p class="note" id="spNote"></p>
+</section>
+
+<section id="features">
+  <h2>Features</h2>
+  <div id="feat"></div>
+</section>
+
+<style>
+.ab6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ab6 button{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:8px;text-align:center}
+.ab6 b{display:block;font:900 28px Cinzel,serif}
+.ab6 span{font-size:12px;color:var(--mute);display:block}
+.sk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 16px;margin-top:12px;font-size:14px}
+.sk button{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0;min-height:36px;border-radius:0;background:none;text-align:left}
+.sk .p{font-weight:800;color:var(--fire)}
+</style>
+<section id="stats">
+  <h2><span>Stats</span> <small id="statS"></small></h2>
+  <div class="ab6" id="ab6"></div>
+  <div class="sk" id="sk"></div>
+  <p class="note" id="statN"></p>
+  <p class="note" data-t="tapRoll"></p>
+</section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:20;padding:12px}
+.ov.on{display:flex}
+.pn{background:var(--card);color:var(--ink);border-radius:22px;padding:18px;width:100%;max-width:520px;max-height:90vh;overflow:auto;border:1px solid var(--line);animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.pn h3{font:800 22px Cinzel,serif;margin:0 0 8px}
+.pn ul{margin:6px 0 12px;padding-left:20px}
+.pn .row button{padding:0 16px;font-weight:800}
+.go{background:var(--fire);color:#fff}.fr{background:var(--frost);color:#06283a}.gy{background:var(--line)}
+.rolls{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.rolls b{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:15px}
+.cl{display:grid;gap:8px;margin:10px 0}
+.cl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:6px 6px 6px 12px}
+.cl>div.on{border-color:var(--fire);box-shadow:0 0 0 2px color-mix(in srgb,var(--fire) 35%,transparent)}
+.cl span{font-size:13px;color:var(--mute);display:block}
+.file{display:block;border:2px dashed var(--ember);border-radius:16px;padding:16px;text-align:center;font-weight:800;cursor:pointer;margin-top:8px}
+.file input{display:block;margin:8px auto 0;max-width:100%;font-size:14px}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%) translateY(160%);background:color-mix(in srgb,var(--deep) 70%,#000);color:#fff;padding:12px 18px;border-radius:14px;box-shadow:0 8px 24px #0008;z-index:30;max-width:92vw;font-weight:700;transition:transform .25s;border:1px solid color-mix(in srgb,var(--ember) 45%,transparent)}
+.toast.on{transform:translateX(-50%) translateY(0)}
+.flash{position:fixed;inset:0;pointer-events:none;z-index:25;opacity:0;background:radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--spark) 80%,transparent),color-mix(in srgb,var(--ember) 60%,transparent) 35%,color-mix(in srgb,var(--fire) 35%,transparent) 60%,transparent 80%)}
+.flash.go{animation:boom .7s ease-out}
+@keyframes boom{15%{opacity:1}100%{opacity:0}}
+.flash.ice{background:radial-gradient(circle at 50% 60%,#ffffffcc,color-mix(in srgb,var(--frost) 60%,transparent) 40%,transparent 80%)}
+.th{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.th button{min-height:40px;padding:0 12px 0 8px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:700;display:flex;gap:6px;align-items:center}
+.th button.on{outline:3px solid var(--fire)}
+.th i{width:18px;height:18px;border-radius:50%;display:block}
+</style>
+<div class="ov" id="ov"><div class="pn" id="pn"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="imgIn" accept="image/*" hidden>
+<div class="flash" id="flash"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lang='sv';try{lang=localStorage.getItem('fira-lang')||'sv'}catch(e){}
+const T={
+ dmg:['Skada','Damage'],heal:['Läk','Heal'],tap:['tryck för att använda','tap to use'],
+ n2:['Skapade slots (blå streckad ring) försvinner vid long rest.','Created slots (blue dashed ring) vanish on a long rest.'],
+ abil:['Förmågor','Abilities'],perrest:['per vila','per rest'],succ:['Lyckade','Successes'],fail:['Misslyckade','Failures'],undo:['Ångra','Undo'],
+ dice:['Tärningar','Dice'],diceS:['tryck för att slå','tap to roll'],pick:['Välj en tärning eller attack','Pick a die or an attack'],
+ attacks:['Attacker','Attacks'],chars:['Karaktärer','Characters'],drop:['Släpp','Drop'],
+ tapRoll:['Tryck på en egenskap eller skill för att slå d20.','Tap an ability or skill to roll a d20.'],
+ norm:['Normal','Normal'],adv:['Fördel','Advantage'],dis:['Nackdel','Disadvantage'],
+ hit:['Träff','Hit'],dmgB:['Skada','Damage'],
+ all:['Alla','All'],cast:['Kasta','Cast'],left:['kvar','left'],make:['Skapa {l}-slot','Create {l} slot'],rollD:['Slå skada','Roll damage'],
+ used:['Använd','Used'],free:['Tillgänglig','Available'],info:['info','info'],
+ mDmg:['Tog {n} skada.','Took {n} damage.'],m0:['0 HP – slå death saves!','0 HP – roll death saves!'],
+ mConc:['Koncentration! Slå CON-save DC {d} ({b}).','Concentration! Roll a CON save DC {d} ({b}).'],
+ mHeal:['Läkte {n}.','Healed {n}.'],mTmp:['Temp HP satt (de staplas inte).','Temp HP set (they do not stack).'],
+ mMade:['Skapade en {l}-slot.','Created a {l} slot.'],
+ mLong:['Long rest klar: allt återställt!','Long rest done: everything restored!'],
+ mNo:['Inget att ångra.','Nothing to undo.'],mUndo:['Ångrat.','Undone.'],
+ mCast:['Kastade {s} med en {l}-slot.','Cast {s} with a {l} slot.'],
+ mBreak:['Bröt koncentrationen på {s}.','Broke concentration on {s}.'],
+ concOn:['Koncentrerar: {s}','Concentrating: {s}'],
+ srT:['Short rest','Short rest'],srHd:['Hit dice kvar: {n} av {m}. Varje tärning: {d} + {c} HP.','Hit dice left: {n} of {m}. Each die: {d} + {c} HP.'],
+ srRoll:['Slå 1 hit die','Roll 1 hit die'],srRes:['Använd Sorcerous Restoration (+{n} SP)','Use Sorcerous Restoration (+{n} SP)'],
+ srResU:['Sorcerous Restoration redan använd.','Sorcerous Restoration already used.'],srDone:['Klar','Done'],srHp:['HP nu: {h} / {m}','HP now: {h} / {m}'],
+ srShort:['Förmågor som laddas på short rest är återställda.','Short-rest abilities have been restored.'],
+ mRoll:['Hit die: {r} + {c} = {n} HP.','Hit die: {r} + {c} = {n} HP.'],mRes:['+{n} SP från Sorcerous Restoration.','+{n} SP from Sorcerous Restoration.'],
+ lrT:['Long rest?','Long rest?'],lrL:['Du får tillbaka:','You regain:'],
+ lrI:[['All HP och Temp HP nollställs','Alla spell slots (skapade slots försvinner)','Alla resurser och förmågor','Alla hit dice','Death saves nollställs'],['All HP, Temp HP cleared','All spell slots (created slots vanish)','All resources and abilities','All hit dice','Death saves reset']],
+ lrGo:['Ta long rest','Take long rest'],cancel:['Avbryt','Cancel'],
+ half:['Halva vid lyckad save: {n}','Half on a successful save: {n}'],
+ crit:['KRITISK TRÄFF!','CRITICAL HIT!'],fumble:['Nat 1…','Nat 1…'],
+ adept:['ettor räknas som tvåor','1s count as 2s'],
+ chT:['Karaktärer','Characters'],chImp:['Läs in en PDF från D&D Beyond','Import a D&D Beyond PDF'],
+ chHint:['Exportera karaktärsbladet som PDF i D&D Beyond och välj filen här. Allt sparas bara på den här enheten.','Export the character sheet as a PDF in D&D Beyond and choose it here. Everything is saved on this device only.'],
+ chUse:['Välj','Use'],chDel:['Ta bort','Delete'],chAct:['Aktiv','Active'],chDelQ:['Ta bort {n}? Tryck igen för att bekräfta.','Delete {n}? Tap again to confirm.'],
+ mLoad:['Läser PDF…','Reading PDF…'],mLoaded:['{n} inläst!','{n} imported!'],mFail:['Kunde inte läsa PDF:en. Är det ett ifyllbart D&D Beyond-blad?','Could not read the PDF. Is it a fillable D&D Beyond sheet?'],
+ defF:['Skada tar Temp HP först. Motstånd: eld (halv skada).','Damage hits Temp HP first. Resistance: fire (half damage).'],
+ defG:['Skada tar Temp HP först.','Damage hits Temp HP first.'],
+ spF:['Eld: +5 på ett skadeslag (Elemental Affinity), ignorerar resistance och ettor räknas som tvåor (Elemental Adept). Kastade skadespells slår skadan automatiskt.','Fire: +5 to one damage roll (Elemental Affinity), ignores resistance and 1s count as 2s (Elemental Adept). Damage spells roll damage automatically when cast.'],
+ spG:['Spells från PDF:en. Detaljer finns på angiven sida.','Spells from the PDF. Details are on the listed page.'],
+ hdDie:['{d} + {c} per tärning','{d} + {c} per die'],
+ sv:['Saves','Saves'],imgAdd:['Lägg till bild','Add picture'],imgDel:['Ta bort bild','Remove picture'],imgTap:['Byt bild','Change picture'],mImg:['Bild sparad!','Picture saved!'],mImgF:['Kunde inte läsa eller spara bilden.','Could not read or save the picture.'],thT:['Färgtema för {n}','Color theme for {n}'],lvlW:[' nivå',' level']};
+const t=(k,o={})=>{let v=T[k][lang==='en'?1:0];for(const x in o)v=v.split('{'+x+'}').join(o[x]);return v};
+const L=a=>Array.isArray(a)?a[lang==='en'?1:0]:a;
+const LV=['1st','2nd','3rd','4th','5th','6th','7th','8th','9th'];
+
+// ---------- dice ----------
+const rnd=n=>1+Math.floor(Math.random()*n);
+function parseDmg(s){s=String(s||'');const dice=[];let m;const re=/(\d+)\s*d\s*(\d+)/gi;while(m=re.exec(s))dice.push([+m[1],+m[2]]);
+ const rest=s.replace(/(\d+)\s*d\s*(\d+)/gi,'');let mod=0;const mr=/([+-])\s*(\d+)/g;while(m=mr.exec(rest))mod+=(m[1]==='-'?-1:1)*+m[2];return {dice,mod}}
+function rollDice(dice,mod,o={}){let rolls=[],sum=0;for(const [n,d] of dice){const k=o.crit?n*2:n;for(let i=0;i<k;i++){let r=rnd(d);if(o.adept&&r===1)r=2;rolls.push(r);sum+=r}}return {total:sum+mod,rolls,mod}}
+let rollMode=0,hist=[];
+function showRes(label,total,detail,cls,extra){
+ $('res').innerHTML=`<p class="lb">${esc(label)}</p><div class="n pop ${cls||''}">${total}</div><p>${esc(detail)}</p>${extra?`<p class="lb">${esc(extra)}</p>`:''}`;
+ hist.unshift(`${label}: ${total}`);hist=hist.slice(0,8);$('hist').innerHTML=hist.map(h=>`<i>${esc(h)}</i>`).join('');
+}
+function d20(label,bonus){
+ const a=rnd(20),b=rnd(20);let r=a,det=`d20: ${a}`;
+ if(rollMode===1){r=Math.max(a,b);det=`d20: ${a} / ${b} (${t('adv')})`}
+ if(rollMode===2){r=Math.min(a,b);det=`d20: ${a} / ${b} (${t('dis')})`}
+ const tot=r+bonus;showRes(label,tot,`${det} ${bonus>=0?'+':'−'} ${Math.abs(bonus)}`,r===20?'crit':r===1?'fumble':'',r===20?t('crit'):r===1?t('fumble'):'');return r;
+}
+const num=s=>{const m=String(s||'').match(/[+-]?\d+/);return m?+m[0]:0};
+function flash(ice){const f=$('flash');f.classList.toggle('ice',!!ice);f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
+
+// ---------- Fira (built-in) ----------
+const SP=[
+ [0,'Fire Bolt','A','120 ft','Attack +8','Instant',1,['Eldprojektil. 2d10 + 5 eld vid träff. Antänder brännbara saker som ingen bär.','A mote of fire. 2d10 + 5 fire damage on a hit. Ignites flammable objects nobody is carrying.']],
+ [0,'Prestidigitation','A','10 ft','–','1h',0,['Små magiska trick: tänd/släck ljus, rengör, värm, smaksätt, gör ett litet märke eller en liten illusion.','Minor magical tricks: light/snuff candles, clean, warm, flavour, make a small mark or a tiny illusion.']],
+ [0,'Mage Hand','A','30 ft','–','1m',0,['Svävande spökhand som kan flytta upp till 10 lb, öppna dörrar och lådor. Kan inte attackera.','A floating spectral hand that can carry up to 10 lb and open doors and containers. Cannot attack.']],
+ [0,'Minor Illusion','A','30 ft','INT 16','1m',0,['Ett ljud eller en stillbild (max 5 ft kub). Den som granskar med Investigation kan genomskåda.','A sound or a still image (up to a 5 ft cube). A creature that studies it with Investigation can see through it.']],
+ [0,'Control Flames','A','60 ft','–','Instant/1h',0,['Styr icke-magisk eld i en 5 ft kub: sprid, släck, gör starkare eller forma figurer.','Control nonmagical fire in a 5 ft cube: spread, extinguish, brighten or shape it into figures.']],
+ [0,'Thaumaturgy','A','30 ft','–','1m',0,['Mindre underverk: dånande röst, flammor flämtar, jorden skakar, dörrar slås upp, ögonen ändras.','Minor wonders: booming voice, flickering flames, tremors, doors fly open, altered eyes.']],
+ [1,'Shield','R','Self','–','1r',0,['När du träffas: +5 AC (blir 22) tills början av din nästa tur. Stoppar också Magic Missile.','When you are hit: +5 AC (22) until the start of your next turn. Also blocks Magic Missile.']],
+ [1,'Burning Hands','A','15 ft cone','DEX 16','Instant',1,['3d6 + 5 eld, halva vid lyckat. +1d6 per högre slot.','3d6 + 5 fire, half on a success. +1d6 per higher slot.']],
+ [1,'Magic Missile','A','120 ft','Auto-hit','Instant',0,['3 pilar à 1d4+1 kraft, välj mål fritt. +1 pil per högre slot.','3 darts of 1d4+1 force, target freely. +1 dart per higher slot.']],
+ [1,'Mage Armor','A','Touch','–','8h',0,['AC 13 + DEX. Obs: Fira har redan AC 17 utan rustning, så använd den på någon annan.','AC 13 + DEX. Note: Fira already has AC 17 unarmored, so use it on someone else.']],
+ [1,'Chromatic Orb','A','90 ft','Attack +8','Instant',1,['3d8 skada av valfri typ (välj eld: +5). Dubbletter på tärningarna: den studsar till ett nytt mål. +1d8 per högre slot. Alltid förberedd.','3d8 damage of a chosen type (pick fire: +5). Doubles on the dice: it leaps to a new target. +1d8 per higher slot. Always prepared.']],
+ [1,'Command','A','60 ft','WIS 16','Instant',0,['Ett ords order: Kom, Släpp, Fly, Fall eller Stanna. +1 mål per högre slot. Alltid förberedd.','A one-word command: Approach, Drop, Flee, Grovel or Halt. +1 target per higher slot. Always prepared.']],
+ [2,'Misty Step','BA','Self','–','Instant',0,['Teleportera upp till 30 ft till en plats du ser. Perfekt flykt.','Teleport up to 30 ft to a spot you can see. Perfect escape.']],
+ [2,'Scorching Ray','A','120 ft','Attack +8','Instant',1,['3 strålar à 2d6 eld (+5 på ett skadeslag). +1 stråle per högre slot.','3 rays of 2d6 fire (+5 to one damage roll). +1 ray per higher slot.']],
+ [2,'Mirror Image','A','Self','–','1m',0,['3 illusoriska kopior som kan ta attacker istället för dig.','3 illusory duplicates that can take attacks instead of you.']],
+ [2,'Hellish Rebuke','R','60 ft','DEX 16','Instant',1,['När någon skadar dig: 3d10 eld (+5), halva vid lyckat. 1 gång per long rest gratis via Infernal Legacy, annars med slot.','When a creature damages you: 3d10 fire (+5), half on a success. Once per long rest for free via Infernal Legacy, otherwise with a slot.']],
+ [2,'Darkness','A','60 ft','–','C 10m',0,['15 ft sfär av magiskt mörker. Darkvision ser inte igenom. 1 gång per long rest gratis.','15 ft sphere of magical darkness. Darkvision cannot see through it. Once per long rest for free.']],
+ [2,'Alter Self','A','Self','–','C 1h',0,['Ändra utseende, få vattenandning/simhastighet, eller naturliga vapen. Alltid förberedd.','Change your appearance, gain water breathing/swim speed, or natural weapons. Always prepared.']],
+ [2,"Dragon's Breath",'BA','Touch','DEX 16','C 1m',1,['En varelse kan med en Magic action andas en 15 ft kon: 3d6 eld (+5). +1d6 per högre slot. Alltid förberedd.','A creature can take a Magic action to exhale a 15 ft cone: 3d6 fire (+5). +1d6 per higher slot. Always prepared.']],
+ [3,'Fireball','A','150 ft','DEX 16','Instant',1,['20 ft sfär: 8d6 + 5 eld, halva vid lyckat. +1d6 per högre slot. Firas paradnummer!','20 ft sphere: 8d6 + 5 fire, half on a success. +1d6 per higher slot. Fira\'s signature move!']],
+ [3,'Counterspell','R','60 ft','CON 16','Instant',0,['När någon kastar en spell: den slår CON-save, misslyckas den avbryts spellen.','When a creature casts a spell: it makes a CON save, and on a failure the spell fails.']],
+ [3,'Haste','A','30 ft','–','C 1m',0,['+2 AC, dubbel speed, fördel på DEX-saves och en extra action. När den slutar förlorar målet sin nästa tur. Twinned: två mål.','+2 AC, double speed, advantage on DEX saves and an extra action. When it ends the target loses its next turn. Twinned: two targets.']],
+ [3,'Hypnotic Pattern','A','120 ft','WIS 16','C 1m',0,['30 ft kub: de som misslyckas blir charmade och incapacitated tills de tar skada eller väcks.','30 ft cube: those who fail are charmed and incapacitated until damaged or shaken awake.']],
+ [3,'Fear','A','30 ft cone','WIS 16','C 1m',0,['De som misslyckas släpper det de håller och flyr. Alltid förberedd.','Those who fail drop what they hold and flee. Always prepared.']],
+ [3,'Fly','A','Touch','–','C 10m',0,['Målet får 60 ft flyghastighet. +1 mål per högre slot. Alltid förberedd.','The target gains a 60 ft fly speed. +1 target per higher slot. Always prepared.']],
+ [4,'Wall of Fire','A','120 ft','DEX 16','C 1m',1,['Vägg upp till 60 ft lång (eller ring 20 ft). 5d8 eld när den skapas och för den som slutar turen intill eller går in i den. +1d8 per högre slot.','A wall up to 60 ft long (or a 20 ft ring). 5d8 fire when created and to anyone ending their turn next to it or entering it. +1d8 per higher slot.']],
+ [4,'Arcane Eye','A','30 ft','–','C 1h',0,['Osynligt flygande öga du ser genom (darkvision 30 ft). Perfekt för spaning. Alltid förberedd.','An invisible floating eye you see through (darkvision 30 ft). Great for scouting. Always prepared.']],
+ [4,'Charm Monster','A','30 ft','WIS 16','1h',0,['Charmar en varelse (fördel på saven om ni slåss mot den). +1 mål per högre slot. Alltid förberedd.','Charms a creature (advantage on the save if you are fighting it). +1 target per higher slot. Always prepared.']]];
+const FT=[
+ ['Draconic Resilience',['AC 10 + DEX + CHA = 17 utan rustning. +1 max HP per sorcerer-nivå.','AC 10 + DEX + CHA = 17 without armor. +1 max HP per sorcerer level.']],
+ ['Elemental Affinity (Fire)',['Motstånd mot eld. +5 (CHA) på ett skadeslag när en spell gör eldskada.','Resistance to fire. +5 (CHA) to one damage roll when a spell deals fire damage.']],
+ ['Elemental Adept (Fire)',['Feat nivå 8. Dina spells ignorerar motstånd mot eld, och ettor på eldskadetärningar räknas som tvåor.','Level 8 feat. Your spells ignore resistance to fire, and 1s on fire damage dice count as 2s.']],
+ ['Font of Magic',['8 Sorcery Points per long rest. Gör slots till SP (lika många som slotens nivå) eller SP till slots som bonus action: 2/3/5/6 SP för nivå 1/2/3/4.','8 Sorcery Points per long rest. Turn slots into SP (equal to the slot level) or SP into slots as a bonus action: 2/3/5/6 SP for level 1/2/3/4.']],
+ ['Metamagic: Quickened Spell',['2 SP: en spell som tar en action kastas som bonus action. Ingen annan spell på nivå 1+ samma tur.','2 SP: a spell with a casting time of an action is cast as a bonus action. No other level 1+ spell that turn.']],
+ ['Metamagic: Twinned Spell',['1 SP: höj spellens nivå med 1 för att få ett extra mål (t.ex. Haste på två).','1 SP: raise the spell\'s level by 1 to gain an extra target (e.g. Haste on two).']],
+ ['Innate Sorcery',['2 gånger per long rest, bonus action, 1 minut: +1 på spell save DC och fördel på spell attacks.','Twice per long rest, bonus action, 1 minute: +1 to spell save DC and advantage on spell attacks.']],
+ ['Sorcery Incarnate',['Slut på Innate Sorcery? Aktivera den för 2 SP. Medan den är aktiv: två Metamagic per spell.','Out of Innate Sorcery? Activate it for 2 SP. While active: two Metamagic options per spell.']],
+ ['Sorcerous Restoration',['Efter en short rest: få tillbaka upp till 4 SP. 1 gång per long rest.','After a short rest: regain up to 4 SP. Once per long rest.']],
+ ['Draconic Spells',['Alltid förberedda: Alter Self, Chromatic Orb, Command, Dragon\'s Breath, Fear, Fly, Arcane Eye, Charm Monster.','Always prepared: Alter Self, Chromatic Orb, Command, Dragon\'s Breath, Fear, Fly, Arcane Eye, Charm Monster.']],
+ ['Darkvision',['Ser i mörker som i dämpat ljus upp till 60 ft.','See in darkness as if dim light out to 60 ft.']],
+ ['Hellish Resistance',['Motstånd mot eldskada.','Resistance to fire damage.']],
+ ['Infernal Legacy',['Thaumaturgy. Hellish Rebuke och Darkness 1 gång var per long rest utan slot.','Thaumaturgy. Hellish Rebuke and Darkness once each per long rest without a slot.']]];
+const FIRA_DMG={'Fire Bolt':['2d10',5,0],'Burning Hands':['3d6',5,1],'Magic Missile':['3d4',3,0,'mm'],'Chromatic Orb':['3d8',5,1],'Scorching Ray':['6d6',5,0,'ray'],'Hellish Rebuke':['3d10',5,1],"Dragon's Breath":['3d6',5,1],'Fireball':['8d6',5,1],'Wall of Fire':['5d8',5,1]};
+const FIRA={id:'fira',name:'Fira Bofinir',sub:['Tiefling · Draconic Sorcerer 8','Tiefling · Draconic Sorcerer 8'],level:8,maxHp:64,ac:17,prof:'+3',init:'+2',speed:'30 ft',dc:16,atk:'+8',
+ slots:[4,3,3,2],spMax:8,hd:[[8,6]],con:2,conSave:'+5',fireRes:true,fira:true,elem:'fire',
+ res:[{id:'innate',n:'Innate Sorcery',d:['Bonus action, 1 minut: +1 spell save DC och fördel på spell attacks.','Bonus action, 1 minute: +1 spell save DC and advantage on spell attacks.'],max:2,rest:'long'},
+  {id:'resto',n:'Sorcerous Restoration',d:['På short rest: få tillbaka upp till 4 SP.','On a short rest: regain up to 4 SP.'],max:1,rest:'long',resto:4},
+  {id:'rebuke',n:['Hellish Rebuke (gratis)','Hellish Rebuke (free)'],d:['Reaktion, DEX 16, 3d10 eld.','Reaction, DEX 16, 3d10 fire.'],max:1,rest:'long'},
+  {id:'dark',n:['Darkness (gratis)','Darkness (free)'],d:['Concentration, 10 minuter.','Concentration, 10 minutes.'],max:1,rest:'long'}],
+ abil:[['STR',8,'-1'],['DEX',15,'+2'],['CON',15,'+2'],['INT',8,'-1'],['WIS',11,'+0'],['CHA',20,'+5']],
+ saves:[['STR','-1'],['DEX','+2'],['CON','+5'],['INT','-1'],['WIS','+0'],['CHA','+8']],
+ skills:[['Acrobatics','+2'],['Animal Handling','+0'],['Arcana','+2',1],['Athletics','-1'],['Deception','+5'],['History','-1'],['Insight','+0'],['Intimidation','+5'],['Investigation','-1'],['Medicine','+0'],['Nature','-1'],['Perception','+0'],['Performance','+5'],['Persuasion','+8',1],['Religion','-1'],['Sleight of Hand','+2'],['Stealth','+2'],['Survival','+0']],
+ notes:['Passiv Perception 10 · Insight 10 · Investigation 9 · Darkvision 60 ft · Språk: Draconic, Dwarvish','Passive Perception 10 · Insight 10 · Investigation 9 · Darkvision 60 ft · Languages: Draconic, Dwarvish'],
+ attacks:[{n:'Fire Bolt',atk:8,dmg:'2d10+5',fire:1},{n:'Scorching Ray (×1)',atk:8,dmg:'2d6+5',fire:1},{n:'Chromatic Orb',atk:8,dmg:'3d8+5',fire:1},{n:'Unarmed Strike',atk:2,dmg:'0'}],
+ spells:SP.map(s=>({l:s[0],n:s[1],tm:s[2],rg:s[3],sv:s[4],du:s[5],fire:!!s[6],d:s[7],conc:/^C /.test(s[5]),dmg:FIRA_DMG[s[1]]})),
+ feats:FT.map(f=>[f[0],f[1]])};
+
+// ---------- storage ----------
+const TM={A:['1 action','1 action'],BA:['Bonus action','Bonus action'],R:['Reaktion','Reaction']};
+const DUR=d=>{if(!/^(C |\d|Instant)/.test(d))return d;return lang==='en'?d.replace('C ','Conc. ').replace(/(\d+)m$/,'$1 min').replace(/(\d+)h$/,'$1 hour').replace(/(\d+)r$/,'$1 round'):d.replace('C ','Konc. ').replace(/(\d+)m$/,'$1 min').replace(/(\d+)h$/,'$1 timme').replace(/(\d+)r$/,'$1 runda')};
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let CH=get('dnd-chars')||[];
+let curId=(()=>{try{return localStorage.getItem('dnd-cur')||'fira'}catch(e){return 'fira'}})();
+let C,S,undo=[];
+const skey=c=>c.id==='fira'?'fira-tracker-v1':'dnd-c-'+c.id;
+const pad=(a,n)=>{a=Array.isArray(a)?a.slice():[];while(a.length<n)a.push(0);return a};
+function fresh(){const ab={};C.res.forEach(r=>ab[r.id]=0);return {hp:C.maxHp,temp:0,used:pad([],9),extra:pad([],9),extraUsed:pad([],9),sp:C.spMax,ab,hd:0,dsS:0,dsF:0,conc:''}}
+function loadChar(id){
+ C=id==='fira'?FIRA:(CH.find(c=>c.id===id)||FIRA);curId=C.id;try{localStorage.setItem('dnd-cur',curId)}catch(e){}
+ S=get(skey(C));
+ if(!S){S=fresh();if(C.id==='fira'){S.hp=32;S.used=pad([2,1,2,1],9)}}
+ S.used=pad(S.used,9);S.extra=pad(S.extra,9);S.extraUsed=pad(S.extraUsed,9);S.ab=S.ab||{};C.res.forEach(r=>{if(S.ab[r.id]==null)S.ab[r.id]=0});S.conc=S.conc||'';
+ undo=[];filt=-1;open.clear();
+}
+const save=()=>put(skey(C),S);
+const push=()=>{undo.push(JSON.stringify(S));if(undo.length>40)undo.shift()};
+let tt;const msg=(k,o)=>{const el=$('toast');el.textContent=t(k,o);el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),3200)};
+const hdTotal=()=>C.hd.reduce((a,h)=>a+h[0],0);
+const maxSlotLv=()=>{let m=0;C.slots.forEach((n,i)=>{if(n>0)m=i+1});return m};
+const avail=i=>((C.slots[i]||0)-S.used[i])+(S.extra[i]-S.extraUsed[i]);
+const pip=(on,cls,act)=>`<button class="pip ${cls} ${on?'used':''}" data-a="${act}" aria-label="${on?t('used'):t('free')}"></button>`;
+let filt=-1;const open=new Set();
+
+// ---------- themes ----------
+const THEMES={
+ fire:{n:['Eld','Fire'],p:'#e2482a',s:'#ff9a3c',h:'#ffc861',a:'#5fb3d9',d:'#6e140d',k:'#ffd36b'},
+ frost:{n:['Frost','Frost'],p:'#2f8fd8',s:'#7fd0f5',h:'#e6f7ff',a:'#ff9a3c',d:'#0d2a52',k:'#e6f7ff'},
+ storm:{n:['Åska','Storm'],p:'#4e5fe0',s:'#ffd84a',h:'#fff1a8',a:'#8fd3f0',d:'#1a1d4f',k:'#fff1a8'},
+ acid:{n:['Syra','Acid'],p:'#3f9f45',s:'#b6e34a',h:'#e4ff9a',a:'#ffb347',d:'#1d3d14',k:'#d8ff7a'},
+ poison:{n:['Gift','Poison'],p:'#8e44ad',s:'#6fdc8c',h:'#c9f5d4',a:'#ffb347',d:'#2c0f3a',k:'#9cff9c'},
+ arcane:{n:['Arkan','Arcane'],p:'#4b5fd6',s:'#9b7bff',h:'#e0d7ff',a:'#ffc861',d:'#171a4a',k:'#c9b8ff'},
+ eldritch:{n:['Eldritch','Eldritch'],p:'#7b2fbf',s:'#39d98a',h:'#c9ffe0',a:'#ff6fb1',d:'#1e0b33',k:'#7dffb8'},
+ divine:{n:['Gudomlig','Divine'],p:'#c08a1e',s:'#ffe08a',h:'#fff6d6',a:'#4f7fd9',d:'#4a3510',k:'#fff1b8'},
+ nature:{n:['Natur','Nature'],p:'#3f8f4f',s:'#a5c94a',h:'#e8f5c8',a:'#c98a3c',d:'#173a1e',k:'#d8f0a0'},
+ shadow:{n:['Skugga','Shadow'],p:'#2f6f7a',s:'#7fc8c8',h:'#d6f2f2',a:'#e2482a',d:'#0f1f24',k:'#b8e6e6'},
+ steel:{n:['Stål','Steel'],p:'#8a2432',s:'#b8c4cc',h:'#eef2f5',a:'#d9a441',d:'#2a1418',k:'#e6ecf0'},
+ rage:{n:['Raseri','Rage'],p:'#b3261e',s:'#e0a96d',h:'#f5e1c8',a:'#6fb3d9',d:'#3a120c',k:'#ffcf9a'},
+ song:{n:['Sång','Song'],p:'#c2368a',s:'#ff8fc4',h:'#ffe0f0',a:'#ffc861',d:'#3d0f2c',k:'#ffc0e0'},
+ ki:{n:['Ki','Ki'],p:'#e07b1a',s:'#2fb3a3',h:'#ffe8c2',a:'#2fb3a3',d:'#4a240a',k:'#ffd9a0'},
+ forge:{n:['Smedja','Forge'],p:'#b8662e',s:'#3fb8a8',h:'#ffe2c4',a:'#3fb8a8',d:'#3a1d0c',k:'#ffcf9a'}};
+const CLS=[['sorcerer',''],['wizard','arcane'],['warlock','eldritch'],['cleric','divine'],['paladin','divine'],['druid','nature'],['ranger','nature'],['rogue','shadow'],['fighter','steel'],['barbarian','rage'],['bard','song'],['monk','ki'],['artificer','forge']];
+const ELEM={fire:'fire',cold:'frost',lightning:'storm',thunder:'storm',acid:'acid',poison:'poison'};
+function autoTheme(c){const sub=String(L(c.sub)).toLowerCase();
+ for(const [k,v] of CLS)if(sub.includes(k)){if(v)return v;return ELEM[(c.elem||'fire').toLowerCase()]||'fire'}
+ return 'fire'}
+function themeId(){let o='';try{o=localStorage.getItem('dnd-theme-'+C.id)||''}catch(e){}return THEMES[o]?o:autoTheme(C)}
+function applyTheme(){const th=THEMES[themeId()],st=document.documentElement.style;
+ st.setProperty('--fire',th.p);st.setProperty('--ember',th.s);st.setProperty('--gold',th.h);st.setProperty('--frost',th.a);st.setProperty('--deep',th.d);st.setProperty('--spark',th.k);
+ const m=document.querySelector('meta[name=theme-color]');if(m)m.content=th.d}
+// ---------- header fx ----------
+(function(){let h='';for(let i=0;i<18;i++)h+=`<i class="em" style="left:${Math.random()*100}%;--dx:${(Math.random()*80-40)|0}px;animation-duration:${3+Math.random()*4}s;animation-delay:${Math.random()*5}s"></i>`;
+ for(let i=0;i<12;i++)h+=`<i class="sn" style="left:${Math.random()*100}%;--dx:${(Math.random()*60-30)|0}px;animation-duration:${5+Math.random()*6}s;animation-delay:${Math.random()*6}s"></i>`;$('fx').innerHTML=h})();
+const POR=`<svg class="por" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" role="img" aria-label="Porträtt av Fira Bofinir">
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1730"/><stop offset=".6" stop-color="#2a1840"/><stop offset="1" stop-color="#4a1a2a"/></linearGradient>
+ <radialGradient id="aura" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff9a3c" stop-opacity=".75"/><stop offset=".55" stop-color="#e2482a" stop-opacity=".35"/><stop offset="1" stop-color="#e2482a" stop-opacity="0"/></radialGradient>
+ <radialGradient id="ball" cx=".45" cy=".55" r=".6"><stop offset="0" stop-color="#fffbe0"/><stop offset=".3" stop-color="#ffd23c"/><stop offset=".65" stop-color="#ff7a1a"/><stop offset="1" stop-color="#d9261c"/></radialGradient>
+ <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e45a42"/><stop offset="1" stop-color="#a92c22"/></linearGradient>
+ <linearGradient id="horn" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#2a1416"/><stop offset="1" stop-color="#6b3a32"/></linearGradient>
+ <linearGradient id="cloak" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a1420"/><stop offset="1" stop-color="#22070d"/></linearGradient>
+ <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="soft"><feGaussianBlur stdDeviation="6"/></filter>
+</defs>
+<rect width="300" height="300" fill="url(#sky)"/>
+<g fill="#cfeefc" opacity=".8">
+ <circle cx="30" cy="40" r="1.6"/><circle cx="62" cy="88" r="1.2"/><circle cx="265" cy="30" r="1.8"/><circle cx="240" cy="78" r="1.1"/><circle cx="20" cy="150" r="1.4"/><circle cx="282" cy="140" r="1.3"/><circle cx="90" cy="20" r="1"/><circle cx="205" cy="18" r="1.2"/><circle cx="48" cy="205" r="1.5"/><circle cx="275" cy="200" r="1"/>
+</g>
+<path d="M0 250 L40 200 L70 235 L110 180 L150 240 L0 300Z M150 240 L200 175 L235 215 L265 185 L300 225 L300 300 L150 300Z" fill="#8fc6e0" opacity=".25"/>
+<circle cx="150" cy="150" r="125" fill="url(#aura)"/>
+<!-- back hair -->
+<path d="M100 120 C92 170 80 220 70 280 L128 262 C118 220 116 180 118 150Z M200 120 C208 170 220 220 230 280 L172 262 C182 220 184 180 182 150Z" fill="#120a0e"/>
+<!-- cloak -->
+<path d="M48 300 C58 238 100 214 150 214 C200 214 242 238 252 300Z" fill="url(#cloak)"/>
+<path d="M112 222 L150 262 L188 222" fill="none" stroke="#ffb347" stroke-width="4" stroke-linejoin="round"/>
+<circle cx="150" cy="262" r="6" fill="#ffb347" filter="url(#glow)"/>
+<!-- neck -->
+<path d="M134 180 L134 222 C140 230 160 230 166 222 L166 180Z" fill="#9e2a20"/>
+<!-- horns -->
+<path d="M122 106 C100 92 86 66 98 34 C102 58 114 78 136 94Z" fill="url(#horn)"/>
+<path d="M178 106 C200 92 214 66 202 34 C198 58 186 78 164 94Z" fill="url(#horn)"/>
+<g stroke="#8a5248" stroke-width="1.5" opacity=".7" fill="none"><path d="M104 70 l10 -4 M108 82 l10 -3 M114 93 l9 -2"/><path d="M196 70 l-10 -4 M192 82 l-10 -3 M186 93 l-9 -2"/></g>
+<!-- face -->
+<ellipse cx="150" cy="142" rx="39" ry="47" fill="url(#skin)"/>
+<!-- scales -->
+<g fill="#ffb347" opacity=".85"><path d="M118 150 l4 -4 l4 4 l-4 4Z"/><path d="M122 160 l3 -3 l3 3 l-3 3Z"/><path d="M182 150 l-4 -4 l-4 4 l4 4Z"/><path d="M178 160 l-3 -3 l-3 3 l3 3Z"/></g>
+<!-- front hair -->
+<path d="M108 128 C106 92 128 86 150 86 C176 86 196 96 192 130 C182 112 170 104 158 104 C150 116 132 122 116 120Z" fill="#160b10"/>
+<path d="M110 120 C98 160 100 200 92 236 C110 214 118 176 122 124Z" fill="#160b10"/>
+<path d="M190 120 C202 160 200 200 208 236 C190 214 182 176 178 124Z" fill="#160b10"/>
+<path d="M112 100 C124 88 140 84 150 86" stroke="#ff7a1a" stroke-width="2" fill="none" opacity=".6"/>
+<!-- eyes -->
+<g filter="url(#glow)">
+ <path d="M128 141 Q138 133 147 141 Q138 147 128 141Z" fill="#ff2d2d"/>
+ <path d="M153 141 Q162 133 172 141 Q162 147 153 141Z" fill="#ff2d2d"/>
+</g>
+<circle cx="138" cy="140.5" r="2.4" fill="#ffe08a"/><circle cx="162" cy="140.5" r="2.4" fill="#ffe08a"/>
+<path d="M126 131 Q137 125 147 130 M153 130 Q163 125 174 131" stroke="#1a0b0e" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M150 146 Q147 158 152 162" stroke="#7a1d16" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M138 172 Q150 180 164 170" stroke="#5a1210" stroke-width="3" fill="none" stroke-linecap="round"/>
+<!-- fireball hand -->
+<circle cx="236" cy="208" r="40" fill="#ff7a1a" opacity=".45" filter="url(#soft)"/>
+<path d="M220 300 L224 250 C214 246 212 236 216 230 C222 236 228 238 236 238 C246 238 254 234 258 226 C262 234 258 246 250 250 L254 300Z" fill="url(#skin)"/><path d="M222 236 C228 240 244 241 254 232" stroke="#7a1d16" stroke-width="1.5" fill="none"/>
+<g filter="url(#glow)">
+ <path d="M236 226 C214 222 210 200 222 186 C222 198 230 200 232 192 C230 178 240 168 248 160 C246 176 258 184 256 200 C262 196 262 190 262 186 C272 204 262 224 236 226Z" fill="url(#ball)"/>
+</g>
+<g fill="#ffd23c"><circle cx="216" cy="176" r="2"/><circle cx="258" cy="164" r="1.6"/><circle cx="246" cy="150" r="1.4"/></g>
+</svg>`;
+function emblem(name){const th=THEMES[themeId()];const ini=esc(name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase());
+ return `<svg class="emb" viewBox="0 0 200 200" role="img" aria-label="${esc(name)}"><defs><radialGradient id="eg" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="${th.s}"/><stop offset=".6" stop-color="${th.d}"/><stop offset="1" stop-color="#0a0606"/></radialGradient></defs><rect width="200" height="200" fill="url(#eg)"/><path d="M100 22 L170 60 L170 130 L100 178 L30 130 L30 60Z" fill="none" stroke="${th.h}" stroke-width="4"/><text x="100" y="122" text-anchor="middle" font-family="Cinzel,serif" font-weight="900" font-size="64" fill="#fff">${ini}</text></svg>`}
+
+// ---------- render ----------
+function drawStatic(){
+ applyTheme();document.documentElement.lang=lang;
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+ $('lang').textContent=lang==='en'?'SV':'EN';
+ $('cName').textContent=C.name;$('cSub').textContent=L(C.sub);
+ $('chips').innerHTML=[`AC ${C.ac}`,`Init ${C.init}`,`Prof ${C.prof}`,C.dc?`DC ${C.dc}`:'',C.atk?`${C.atk} ${lang==='en'?'to hit':'träff'}`:'',C.speed].filter(Boolean).map(x=>`<b>${esc(x)}</b>`).join('');
+ const im=getImg();$('cPic').innerHTML=im?`<img class="por" src="${esc(im)}" alt="${esc(C.name)}">`:(C.fira?POR:emblem(C.name));$('cPic').dataset.h=t('imgTap');
+ $('defNote').textContent=C.fireRes?t('defF'):t('defG');
+ $('spSec').hidden=!C.spMax;$('slotSec').hidden=!maxSlotLv();$('abSec').hidden=!C.res.length;
+ $('spMaxL').textContent='max '+C.spMax;
+ $('hdNote').textContent=t('hdDie',{d:C.hd.map(h=>'1d'+h[1]).join('/'),c:C.con});
+ $('dcL').textContent=C.dc?`DC ${C.dc} · ${C.atk}`:'';
+ $('spNote').textContent=C.fira?t('spF'):t('spG');
+ $('feat').innerHTML=C.feats.map(f=>`<details><summary><div><b>${esc(f[0])}</b></div><em class="tag">${t('info')}</em></summary><div class="body"><p>${esc(L(f[1]))}</p></div></details>`).join('')||'<p class="note">–</p>';
+ $('ab6').innerHTML=C.abil.map(a=>`<button data-r="${esc(a[0])}|${num(a[2])}"><span>${esc(a[0])}</span><b>${esc(a[2])}</b><span>${esc(a[1])}</span></button>`).join('');
+ $('sk').innerHTML=C.saves.map(s=>`<button data-r="${esc(s[0])} save|${num(s[1])}"><span>${esc(s[0])} save</span><span>${esc(s[1])}</span></button>`).join('')+C.skills.map(s=>`<button class="${s[2]?'p':''}" data-r="${esc(s[0])}|${num(s[1])}"><span>${esc(s[0])}</span><span>${esc(s[1])}</span></button>`).join('');
+ $('statS').textContent=`Prof ${C.prof} · Speed ${C.speed}`;$('statN').textContent=L(C.notes);
+ $('dz').innerHTML=[4,6,8,10,12,20,100].map(d=>`<button data-d="${d}">d${d}</button>`).join('')+'<button data-d="2">d2</button>';
+ drawMode();
+ $('atk').innerHTML=C.attacks.map((a,i)=>`<div><div><b>${esc(a.n)}</b><span>${a.atk>=0?'+':''}${a.atk} · ${esc(a.dmg)}</span></div><button class="a1" data-k="h${i}">${t('hit')}</button><button class="a2" data-k="d${i}">${t('dmgB')}</button></div>`).join('')||'<p class="note">–</p>';
+}
+function drawMode(){$('mode').innerHTML=[t('norm'),t('adv'),t('dis')].map((x,i)=>`<button data-m="${i}" class="${rollMode===i?'on':''}">${x}</button>`).join('')}
+function drawSpells(){
+ const lvls=[...new Set(C.spells.map(s=>s.l))].sort((a,b)=>a-b);
+ $('flt').innerHTML=[[-1,t('all')],...lvls.map(l=>[l,l?LV[l-1]:'Cantrips'])].map(([v,x])=>`<button data-f="${v}" class="${filt===v?'on':''}">${x}</button>`).join('');
+ let h='';const mx=maxSlotLv();
+ lvls.forEach(l=>{
+  if(filt!==-1&&filt!==l)return;
+  h+=`<div class="lh">${l?LV[l-1]+t('lvlW'):'Cantrips'}</div>`;
+  C.spells.forEach((s,i)=>{if(s.l!==l)return;
+   let cast='<div class="cast">';
+   if(l>0)for(let k=l;k<=mx;k++){if(!C.slots[k-1]&&!S.extra[k-1])continue;const f=avail(k-1);cast+=`<button data-c="${i}:${k}" ${f?'':'disabled'}>${t('cast')} ${LV[k-1]}${f?` (${f} ${t('left')})`:''}</button>`}
+   if(s.dmg)cast+=`<button class="rl" data-c="${i}:0">${t('rollD')}</button>`;
+   cast+='</div>';
+   const tm=TM[s.tm]?L(TM[s.tm]):s.tm;
+   h+=`<details data-i="${i}" ${open.has(i)?'open':''}><summary><div><b>${esc(s.n)}</b><span>${esc(tm)} · ${esc(s.rg)}</span></div><em class="tag ${s.fire?'fire':''}">${esc(s.sv||'–')}</em></summary><div class="body"><div class="meta"><i>${esc(tm)}</i><i>${esc(s.rg)}</i><i>${esc(DUR(s.du))}</i>${s.pg?`<i>${esc(s.pg)}</i>`:''}</div><p>${esc(L(s.d))}</p>${cast}</div></details>`});
+ });
+ $('spl').innerHTML=h||'<p class="note">–</p>';
+}
+function draw(){
+ $('hpTxt').innerHTML=`${S.hp}<span> / ${C.maxHp}</span>`;
+ const pc=Math.max(0,Math.min(100,S.hp/C.maxHp*100));$('hpBar').style.width=pc+'%';$('hpBar').classList.toggle('low',pc<=25);
+ $('tempLbl').textContent=S.temp?`+${S.temp} temp`:'';
+ $('slots').innerHTML=C.slots.map((n,i)=>{if(!n&&!S.extra[i])return '';
+   let p='';for(let k=0;k<n;k++)p+=pip(k<S.used[i],'',`s${i}`);
+   for(let k=0;k<S.extra[i];k++)p+=pip(k<S.extraUsed[i],'extra',`x${i}`);
+   return `<div class="lvl"><b>${LV[i]}</b><div class="pips">${p}</div></div>`}).join('');
+ $('spTxt').textContent=S.sp;
+ const COST=[2,3,5,6,7];const ml=Math.min(5,C.level>=9?5:C.level>=7?4:C.level>=5?3:C.level>=3?2:1);
+ $('mk').innerHTML=COST.slice(0,ml).map((c,i)=>`<button data-a="m${i}" ${S.sp<c?'disabled':''}>${t('make',{l:LV[i]})}<br>(${c} SP)</button>`).join('');
+ $('abil').innerHTML=C.res.map(a=>{let p='';for(let k=0;k<a.max;k++)p+=pip(k<S.ab[a.id],'f',`a${a.id}`);
+   return `<div class="ab"><div>${esc(L(a.n))}<span>${esc(L(a.d))}${a.rest==='short'?' · Short rest':''}</span></div><div class="pips">${p}</div></div>`}).join('');
+ let h='';for(let k=0;k<hdTotal();k++)h+=pip(k<S.hd,'f','h');$('hd').innerHTML=h;
+ const ds=(n,c,a)=>[0,1,2].map(k=>`<button class="chk ${c} ${k<n?'on':''}" data-a="${a}" aria-label="${a}"></button>`).join('');
+ $('dsS').innerHTML=ds(S.dsS,'s','dss');$('dsF').innerHTML=ds(S.dsF,'fl','dsf');
+ $('conc').classList.toggle('on',!!S.conc);$('concTxt').textContent=S.conc?t('concOn',{s:S.conc}):'';
+ drawSpells();save();
+}
+
+// ---------- spell casting / damage ----------
+function spellDamage(s,lv){
+ const [base,mod,per,kind]=s.dmg;const p=parseDmg(base);let extra=Math.max(0,lv-s.l);
+ if(s.l===0)extra=0;
+ const dice=p.dice.map(d=>d.slice());
+ if(kind==='mm'){dice[0][0]+=extra;const r=rollDice(dice,0,{});return {total:r.total+dice[0][0],rolls:r.rolls,mod:dice[0][0],label:`${dice[0][0]}×(1d4+1)`}}
+ if(kind==='ray')dice[0][0]+=2*extra;else if(per)dice[0][0]+=per*extra;
+ const r=rollDice(dice,mod,{adept:C.fira&&s.fire});return {...r,label:dice.map(d=>d[0]+'d'+d[1]).join('+')+(mod?` + ${mod}`:'')};
+}
+function showDamage(s,lv){
+ const r=spellDamage(s,lv);const save=/^(DEX|WIS|CON|INT|STR|CHA)/.test(s.sv);
+ showRes(`${s.n}${lv?` (${LV[lv-1]})`:''}`,r.total,`${r.label}: [${r.rolls.join(', ')}]${C.fira&&s.fire?' · '+t('adept'):''}`,'',save?t('half',{n:Math.floor(r.total/2)}):'');
+ if(s.fire)flash();
+ $('dice').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ---------- events ----------
+document.body.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;
+ const a=b.dataset.a;push();
+ const idx=[...b.parentNode.children].filter(x=>x.dataset.a===a).indexOf(b);
+ const tg=c=>idx<c?idx:idx+1;
+ const COST=[2,3,5,6,7];
+ if(a[0]==='s'){const i=+a.slice(1);S.used[i]=tg(S.used[i])}
+ else if(a[0]==='x'){const i=+a.slice(1);S.extraUsed[i]=tg(S.extraUsed[i])}
+ else if(a[0]==='m'){const i=+a.slice(1);if(S.sp>=COST[i]){S.sp-=COST[i];S.extra[i]++;msg('mMade',{l:LV[i]});flash(1)}}
+ else if(a[0]==='a'){const id=a.slice(1);S.ab[id]=tg(S.ab[id])}
+ else if(a==='h'){S.hd=tg(S.hd)}
+ else if(a==='dss'){S.dsS=tg(S.dsS)}
+ else if(a==='dsf'){S.dsF=tg(S.dsF)}
+ draw();
+});
+document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('amt').value=b.dataset.q});
+const amt=()=>Math.max(0,parseInt($('amt').value)||0);
+$('bDmg').onclick=()=>{push();let d=amt();const x=Math.min(S.temp,d);S.temp-=x;d-=x;S.hp=Math.max(0,S.hp-d);
+ if(S.hp===0){msg('m0')}else if(S.conc&&amt()>0){msg('mConc',{d:Math.max(10,Math.floor(amt()/2)),b:C.conSave||'CON'})}else msg('mDmg',{n:amt()});draw()};
+$('bHeal').onclick=()=>{push();S.hp=Math.min(C.maxHp,S.hp+amt());if(S.hp>0){S.dsS=0;S.dsF=0}msg('mHeal',{n:amt()});draw()};
+$('bTmp').onclick=()=>{push();S.temp=Math.max(S.temp,amt());msg('mTmp');draw()};
+$('spM').onclick=()=>{push();S.sp=Math.max(0,S.sp-1);draw()};
+$('spP').onclick=()=>{push();S.sp=Math.min(C.spMax,S.sp+1);draw()};
+$('bUndo').onclick=()=>{if(!undo.length)return msg('mNo');S=JSON.parse(undo.pop());msg('mUndo');draw()};
+$('concDrop').onclick=()=>{push();S.conc='';draw()};
+$('spl').addEventListener('toggle',e=>{const i=+e.target.dataset.i;e.target.open?open.add(i):open.delete(i)},true);
+$('flt').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;filt=+b.dataset.f;drawSpells()};
+$('spl').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;
+ const [i,k]=b.dataset.c.split(':').map(Number);const s=C.spells[i];
+ if(k===0){if(s.dmg)showDamage(s,s.l);return}
+ const j=k-1;if(!avail(j))return;push();
+ if(S.used[j]<(C.slots[j]||0))S.used[j]++;else S.extraUsed[j]++;
+ if(s.conc){if(S.conc&&S.conc!==s.n)setTimeout(()=>msg('mBreak',{s:S.conc}),1600);S.conc=s.n}
+ msg('mCast',{s:s.n,l:LV[j]});draw();
+ if(s.dmg)showDamage(s,k);else if(s.fire)flash();
+};
+$('dz').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const d=+b.dataset.d;
+ if(d===20)return d20('d20',0);const r=rnd(d);showRes('d'+d,r,'',r===d?'crit':'')};
+$('mode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;rollMode=+b.dataset.m;drawMode()};
+$('atk').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const a=C.attacks[+b.dataset.k.slice(1)];
+ if(b.dataset.k[0]==='h'){const r=d20(`${a.n} – ${t('hit')}`,a.atk);if(r===20)a._crit=1;else a._crit=0;return}
+ const p=parseDmg(a.dmg);const r=rollDice(p.dice,p.mod,{crit:a._crit,adept:C.fira&&a.fire});a._crit=0;
+ showRes(`${a.n} – ${t('dmgB')}`,Math.max(0,r.total),`[${r.rolls.join(', ')}]${r.mod?` ${r.mod>0?'+':'−'} ${Math.abs(r.mod)}`:''}`,'','');if(a.fire)flash()};
+document.querySelector('#stats').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const [n,v]=b.dataset.r.split('|');d20(n,+v);$('dice').scrollIntoView({behavior:'smooth'})});
+
+// ---------- rests ----------
+let rolls=[];
+const closeP=()=>$('ov').classList.remove('on');
+const restoAmt=()=>{const r=C.res.find(x=>x.resto);return r?Math.min(r.resto,C.spMax-S.sp):0};
+function shortP(){
+ const left=hdTotal()-S.hd,r=C.res.find(x=>x.resto),g=restoAmt();
+ $('pn').innerHTML=`<h3>${t('srT')}</h3><p>${t('srHd',{n:left,m:hdTotal(),d:C.hd.map(h=>'1d'+h[1]).join('/'),c:C.con})}</p>
+ <div class="row"><button class="fr" id="pRoll" ${left&&S.hp<C.maxHp?'':'disabled'}>${t('srRoll')}</button></div>
+ <div class="rolls">${rolls.map(x=>`<b>${x}</b>`).join('')}</div>
+ <p><b>${t('srHp',{h:S.hp,m:C.maxHp})}</b>${C.spMax?` · SP ${S.sp}/${C.spMax}`:''}</p>
+ ${r?(S.ab[r.id]<r.max?`<div class="row"><button class="go" id="pRes" ${g?'':'disabled'}>${t('srRes',{n:g})}</button></div>`:`<p class="note">${t('srResU')}</p>`):''}
+ ${C.res.some(x=>x.rest==='short')?`<p class="note">${t('srShort')}</p>`:''}
+ <div class="row" style="margin-top:14px"><button class="gy" id="pDone">${t('srDone')}</button></div>`;
+ $('ov').classList.add('on');
+}
+function longP(){
+ $('pn').innerHTML=`<h3>${t('lrT')}</h3><p>${t('lrL')}</p><ul>${L(T.lrI).map(x=>`<li>${x}</li>`).join('')}</ul>
+ <div class="row"><button class="go" id="pLong">${t('lrGo')}</button><button class="gy" id="pDone">${t('cancel')}</button></div>`;
+ $('ov').classList.add('on');
+}
+function hdDie(){let k=S.hd;for(const [n,d] of C.hd){if(k<n)return d;k-=n}return C.hd[0][1]}
+$('ov').addEventListener('click',e=>{
+ const id=e.target.id;if(e.target.id==='ov')return closeP();
+ if(id==='pRoll'){push();const d=hdDie(),r=rnd(d),n=Math.max(1,r+C.con);S.hp=Math.min(C.maxHp,S.hp+n);S.hd++;rolls.push(`${r}+${C.con}`);msg('mRoll',{r,n,c:C.con});draw();shortP()}
+ else if(id==='pRes'){push();const r=C.res.find(x=>x.resto),g=restoAmt();S.sp+=g;S.ab[r.id]++;msg('mRes',{n:g});draw();shortP()}
+ else if(id==='pLong'){push();S=fresh();msg('mLong');flash();draw();closeP()}
+ else if(id==='pDone')closeP();
+ else if(id==='pImg'){$('imgIn').click();return}
+ else if(id==='pImgDel'){try{localStorage.removeItem('dnd-img-'+C.id)}catch(x){}drawStatic();charP();return}
+ else if(id==='fileIn')return;
+ const tb=e.target.closest('[data-th]');
+ if(tb){try{tb.dataset.th?localStorage.setItem('dnd-theme-'+C.id,tb.dataset.th):localStorage.removeItem('dnd-theme-'+C.id)}catch(x){}drawStatic();draw();charP();return}
+ const b=e.target.closest('[data-ch]');
+ if(b){const [act,cid]=b.dataset.ch.split(':');
+  if(act==='use'){loadChar(cid);drawStatic();draw();closeP();window.scrollTo({top:0,behavior:'smooth'})}
+  if(act==='del'){if(b.dataset.sure){CH=CH.filter(c=>c.id!==cid);put('dnd-chars',CH);try{localStorage.removeItem('dnd-c-'+cid);localStorage.removeItem('dnd-img-'+cid);localStorage.removeItem('dnd-theme-'+cid)}catch(x){}if(curId===cid){loadChar('fira');drawStatic();draw()}charP()}else{b.dataset.sure=1;b.textContent=t('chDel')+'?'}}
+ }
+});
+$('bShort').onclick=()=>{rolls=[];push();let any=0;C.res.forEach(r=>{if(r.rest==='short'&&S.ab[r.id]){S.ab[r.id]=0;any=1}});if(any)draw();shortP()};
+$('bLong').onclick=longP;
+
+// ---------- characters + PDF import ----------
+const themeOv=()=>{let o='';try{o=localStorage.getItem('dnd-theme-'+C.id)||''}catch(e){}return THEMES[o]?o:''};
+function charP(){
+ const list=[FIRA,...CH];
+ $('pn').innerHTML=`<h3>${t('chT')}</h3><div class="cl">${list.map(c=>`<div class="${c.id===curId?'on':''}"><div><b>${esc(c.name)}</b><span>${esc(L(c.sub))}</span></div><div class="row">${c.id===curId?`<em class="tag">${t('chAct')}</em>`:`<button class="go" data-ch="use:${esc(c.id)}">${t('chUse')}</button>`}${c.id!=='fira'?`<button class="gy" data-ch="del:${esc(c.id)}">${t('chDel')}</button>`:''}</div></div>`).join('')}</div>
+ <p><b>${t('thT',{n:esc(C.name)})}</b></p><div class="th"><button data-th="" class="${themeOv()?'':'on'}"><i style="background:conic-gradient(#e2482a,#2f8fd8,#3f8f4f,#7b2fbf,#e2482a)"></i>Auto (${esc(L(THEMES[autoTheme(C)].n))})</button>${Object.entries(THEMES).map(([k,v])=>`<button data-th="${k}" class="${themeOv()===k?'on':''}"><i style="background:linear-gradient(135deg,${v.s},${v.p} 50%,${v.d})"></i>${esc(L(v.n))}</button>`).join('')}</div>
+ <div class="row" style="margin:10px 0"><button class="go" id="pImg">${t('imgAdd')}</button>${getImg()?`<button class="gy" id="pImgDel">${t('imgDel')}</button>`:''}</div>
+ <label class="file">${t('chImp')}<input type="file" id="fileIn" accept="application/pdf,.pdf"></label>
+ <p class="note">${t('chHint')}</p><div class="row" style="margin-top:12px"><button class="gy" id="pDone">${t('srDone')}</button></div>`;
+ $('ov').classList.add('on');
+ $('fileIn').onchange=e=>{const f=e.target.files[0];if(f)importPdf(f)};
+}
+$('bChar').onclick=charP;
+function getImg(){try{return localStorage.getItem('dnd-img-'+C.id)||''}catch(e){return ''}}
+$('cPic').onclick=()=>$('imgIn').click();
+$('imgIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ const url=URL.createObjectURL(f),img=new Image();
+ img.onload=()=>{const N=480,cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d');
+  const m=Math.min(img.naturalWidth,img.naturalHeight);x.drawImage(img,(img.naturalWidth-m)/2,(img.naturalHeight-m)/2,m,m,0,0,N,N);URL.revokeObjectURL(url);
+  const data=cv.toDataURL('image/jpeg',0.85);
+  try{localStorage.setItem('dnd-img-'+C.id,data);msg('mImg')}catch(err){msg('mImgF')}
+  drawStatic();if($('ov').classList.contains('on'))charP()};
+ img.onerror=()=>{URL.revokeObjectURL(url);msg('mImgF')};img.src=url};
+let pdfReady=null;
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+function ensurePdf(){if(!pdfReady){const B='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';pdfReady=loadScript(B+'pdf.min.js').then(()=>loadScript(B+'pdf.worker.min.js'))}return pdfReady}
+async function importPdf(file){
+ msg('mLoad');
+ try{
+  await ensurePdf();
+  const lib=window.pdfjsLib;
+  const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  const W=[];
+  for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p);const an=await pg.getAnnotations();
+   for(const a of an){if(a.subtype!=='Widget'||!a.fieldName)continue;let v=a.fieldValue;if(Array.isArray(v))v=v[0];if(v==null||v==='Off')v='';W.push({p,n:a.fieldName,v:String(v),x:a.rect[0],y:a.rect[1]})}}
+  const c=buildChar(W);if(!c)throw new Error('no data');
+  CH=CH.filter(x=>x.id!==c.id);CH.push(c);put('dnd-chars',CH);
+  loadChar(c.id);drawStatic();draw();closeP();msg('mLoaded',{n:c.name});window.scrollTo({top:0,behavior:'smooth'});
+ }catch(err){console.error(err);msg('mFail')}
+}
+function buildChar(W){
+ const F={};for(const w of W){const k=w.n.replace(/\s+/g,'').toLowerCase();if(F[k]==null||(!F[k]&&w.v))F[k]=w.v.trim()}
+ const g=k=>F[k]||'';
+ const name=g('charactername')||g('charactername2');if(!name)return null;
+ const cls=g('classlevel'),race=g('race')||g('species');
+ const level=(cls.match(/\d+/g)||['1']).reduce((a,b)=>a+ +b,0);
+ const AB=['STR','DEX','CON','INT','WIS','CHA'];const full=['Strength','Dexterity','Constitution','Intelligence','Wisdom','Charisma'];
+ const abil=AB.map(a=>[a,g(a.toLowerCase()),g(a.toLowerCase()+'mod')]);
+ const saves=AB.map((a,i)=>[a,g('st'+full[i].toLowerCase())]);
+ const SK=[['Acrobatics','acrobatics'],['Animal Handling','animal'],['Arcana','arcana'],['Athletics','athletics'],['Deception','deception'],['History','history'],['Insight','insight'],['Intimidation','intimidation'],['Investigation','investigation'],['Medicine','medicine'],['Nature','nature'],['Perception','perception'],['Performance','performance'],['Persuasion','persuasion'],['Religion','religion'],['Sleight of Hand','sleightofhand'],['Stealth','stealth'],['Survival','survival']];
+ const skills=SK.map(([n,k])=>[n,g(k),g(k+'prof')?1:0]);
+ const hdS=g('total')||`${level}d8`;const hd=[...hdS.matchAll(/(\d+)\s*d\s*(\d+)/gi)].map(m=>[+m[1],+m[2]]);
+ const conMod=num(g('conmod'));
+ // features
+ const ftxt=Object.keys(F).filter(k=>/^featurestraits\d+$/.test(k)).sort((a,b)=>num(a)-num(b)).map(k=>F[k]).join('\n');
+ const feats=[];let cur=null;
+ for(const line of ftxt.split('\n')){const l=line.trim();
+  if(/^\*\s+/.test(l)){cur=[l.replace(/^\*\s+/,'').replace(/\s*•.*$/,''),''];feats.push(cur)}
+  else if(/^===/.test(l)){cur=null}
+  else if(cur&&l)cur[1]+=(cur[1]?'\n':'')+l}
+ const em=ftxt.match(/Elemental Affinity[\s\S]*?\|\s*(Fire|Cold|Lightning|Thunder|Acid|Poison)\s+Damage/i)||ftxt.match(/Draconic[\s\S]*?\b(Fire|Cold|Lightning|Acid|Poison)\b/i);
+ const spm=ftxt.match(/Sorcery Points:\s*(\d+)/i);const spMax=spm?+spm[1]:0;
+ const res=[];
+ feats.forEach((f,i)=>{if(/Sorcery Points:/i.test(f[1])&&!/Restoration/i.test(f[0]))return;
+  const m=f[1].match(/\|\s*(?:[^|\n]*?:\s*)?(\d+)\s*\/\s*(Long|Short)\s*Rest/i);
+  if(m){const r={id:'r'+i,n:f[0],d:f[1].split('\n')[0].slice(0,140),max:Math.min(20,+m[1]),rest:/short/i.test(m[2])?'short':'long'};
+   if(/Sorcerous Restoration/i.test(f[0])&&spMax){r.resto=Math.floor(level/2)}res.push(r)}});
+ // attacks
+ const attacks=[];for(let i=1;i<=6;i++){const n=g(i===1?'wpnname':'wpnname'+i);if(!n)continue;attacks.push({n,atk:num(g('wpn'+i+'atkbonus')),dmg:g('wpn'+i+'damage')})}
+ // spells: rows by position on pages with spell fields
+ const spellW=W.filter(w=>/^(spell|Spell|Prepared|SaveHit|CastingTime|Range|Components|Duration|Source|Notes)/.test(w.n)&&!/spellCastingAbility|spellSaveDC|spellAtkBonus|spellCastingClass/i.test(w.n));
+ const rows=[];
+ for(const w of spellW){let r=rows.find(r=>r.p===w.p&&Math.abs(r.y-w.y)<3);if(!r){r={p:w.p,y:w.y,c:[]};rows.push(r)}r.c.push(w)}
+ rows.sort((a,b)=>a.p-b.p||b.y-a.y);
+ let lvl=0;const slots=pad([],9),spells=[],seen={};
+ for(const r of rows){r.c.sort((a,b)=>a.x-b.x);const v=r.c.map(c=>c.v.trim());
+  if(r.c.length<4)continue;
+  const nameCell=v[1]||'';
+  if(/===/.test(nameCell)){const m=nameCell.match(/(\d)/);lvl=/CANTRIP/i.test(nameCell)?0:m?+m[1]:lvl;const sm=(v[2]||'').match(/(\d+)\s*Slot/i);if(sm&&lvl)slots[lvl-1]=+sm[1];continue}
+  if(!nameCell)continue;
+  const key=lvl+'|'+nameCell;
+  const sp={l:lvl,n:nameCell,tm:(v[4]||'').replace(/^1A$/,'A').replace(/^1BA$/,'BA').replace(/^1R$/,'R'),rg:v[5]||'',sv:v[3]&&v[3]!=='--'?v[3]:'',du:v[7]||'',pg:v[8]||'',d:[v[9]?v[9]+(v[2]?' · '+v[2]:''):v[2]||'',v[9]?v[9]+(v[2]?' · '+v[2]:''):v[2]||''],conc:/Concentration/i.test(v[7]||''),fire:/fire/i.test(v[9]||'')};
+  if(seen[key]){if((v[0]||'')==='P')Object.assign(seen[key],sp);continue}seen[key]=sp;spells.push(sp)}
+ const prof=g('profbonus')||'+2';
+ return {id:'c'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40),name,sub:[`${race} · ${cls}`.replace(/^ · /,''),`${race} · ${cls}`.replace(/^ · /,'')],level,
+  maxHp:num(g('maxhp'))||10,ac:g('ac')||'10',prof,init:g('init')||'+0',speed:(g('speed')||'30 ft').replace(/\s*\(Walking\)/i,''),dc:num(g('spellsavedc0'))||0,atk:g('spellatkbonus0')||'',
+  slots,spMax,hd:hd.length?hd:[[level,8]],con:conMod,conSave:saves[2][1],fireRes:/fire/i.test(g('defenses')),
+  res,abil,saves,skills,notes:[[`Passiv Perception ${g('passive1')}`,`Insight ${g('passive2')}`,`Investigation ${g('passive3')}`,g('additionalsenses')].filter(x=>!/\s$/.test(x)).join(' · '),[`Passive Perception ${g('passive1')}`,`Insight ${g('passive2')}`,`Investigation ${g('passive3')}`,g('additionalsenses')].filter(x=>!/\s$/.test(x)).join(' · ')],
+  attacks,spells,feats,elem:em?em[1]:''};
+}
+
+$('lang').onclick=()=>{lang=lang==='en'?'sv':'en';try{localStorage.setItem('fira-lang',lang)}catch(e){}drawStatic();draw()};
+loadChar(curId);drawStatic();draw();
+}
+</script>
+</body>
+</html>
