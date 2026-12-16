@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#6e140d">
 <title>Fira – tracker</title>
-<meta name="claude:search" content="En karaktärstracker för D&D 5e med Fira Bofinir som standard. Man bockar av spell slots, ändrar HP, sorcery points och hit dice, kastar spells med automatiska skadeslag, slår tärningar, håller koll på strid med rundor, effekter och conditions, packning och anteckningar, och tar short och long rest. Andra karaktärer kan läsas in från D&D Beyond-PDF:er. Mörk eld- och frostdesign med gnistor, på svenska eller engelska.">
+<meta name="claude:search" content="En karaktärstracker för D&D 5e där man laddar upp sin karaktär som fil eller D&D Beyond-PDF. Man bockar av spell slots, ändrar HP, sorcery points och hit dice, kastar spells med automatiska skadeslag, slår tärningar, håller koll på strid med rundor, effekter och conditions, packning och anteckningar, och tar short och long rest. Mörk eld- och frostdesign med gnistor, på svenska eller engelska.">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--fire:#e2482a;--ember:#ff9a3c;--gold:#ffc861;--frost:#5fb3d9;--deep:#6e140d;--spark:#ffd36b;--bg:light-dark(color-mix(in srgb,var(--fire) 7%,#fff),color-mix(in srgb,var(--deep) 30%,#0a0707));--card:light-dark(#fff,color-mix(in srgb,var(--deep) 35%,#141010));--ink:light-dark(color-mix(in srgb,var(--deep) 60%,#111),#f6ece6);--mute:light-dark(color-mix(in srgb,var(--deep) 45%,#777),color-mix(in srgb,var(--ember) 35%,#bbb));--line:light-dark(color-mix(in srgb,var(--fire) 18%,#fff),color-mix(in srgb,var(--fire) 22%,#1a1414))}
@@ -75,10 +75,28 @@ nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:700;font-size:
 </style>
 <header>
  <div class="fx" id="fx"></div>
- <div class="hg"><div class="tb"><span class="sync" id="sync"></span><span class="br"></span><button class="nb lv" id="bLvl">Level up</button><button class="nb" id="bChar" data-t="chars"></button><button class="nb f" id="lang">EN</button></div><div><h1 id="cName"></h1><p id="cSub"></p><div class="chips" id="chips"></div></div><div id="cPic"></div></div>
+ <div class="hg"><div class="tb"><button class="nb lv" id="bLvl">Level up</button><button class="nb" id="bChar" data-t="chars"></button><button class="nb f" id="lang">EN</button></div><div><h1 id="cName"></h1><p id="cSub"></p><div class="chips" id="chips"></div></div><div id="cPic"></div></div>
 </header>
 <nav><div><a href="#top">Status</a><a href="#combat" data-t="combat"></a><a href="#dice" data-t="dice"></a><a href="#spells">Spells</a><a href="#features">Features</a><a href="#stats">Stats</a><a href="#bag" data-t="bag"></a><a href="#notes" data-t="notesH"></a></div></nav>
 <main>
+<style>
+#welcome h2{font-size:26px}
+#welcome .file{padding:20px;font-size:17px}
+#welcome .file.main{background:color-mix(in srgb,var(--fire) 10%,transparent);border-style:solid}
+.wl{display:grid;gap:8px;margin-top:10px}
+.wl button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;text-align:left;background:var(--bg);border:1px solid var(--line);padding:8px 14px;gap:8px}
+.wl b{display:block}.wl span{font-size:13px;color:var(--mute)}.wl em{font-style:normal;font-weight:800;color:var(--fire)}
+body.noc main>section:not(#welcome),body.noc nav,body.noc #conc,body.noc #bLvl{display:none!important}
+body:not(.noc) #welcome{display:none}
+</style>
+<section id="welcome">
+  <h2 data-t="wT"></h2>
+  <p data-t="wP"></p>
+  <label class="file main"><span data-t="fLoad"></span><input type="file" id="wJson" accept="application/json,.json"></label>
+  <label class="file"><span data-t="chImp"></span><input type="file" id="wPdf" accept="application/pdf,.pdf"></label>
+  <p class="note" data-t="chHint"></p>
+  <div id="wList"></div>
+</section>
 <div class="conc" id="conc"><span id="concTxt"></span><button id="concDrop" data-t="drop"></button></div>
 
 <style>
@@ -428,7 +446,7 @@ const T={
  crit:['KRITISK TRÄFF!','CRITICAL HIT!'],fumble:['Nat 1…','Nat 1…'],
  adept:['ettor räknas som tvåor','1s count as 2s'],
  chT:['Karaktärer','Characters'],chImp:['Läs in en PDF från D&D Beyond','Import a D&D Beyond PDF'],
- chHint:['Exportera karaktärsbladet som PDF i D&D Beyond och välj filen här. Allt sparas bara på den här enheten.','Export the character sheet as a PDF in D&D Beyond and choose it here. Everything is saved on this device only.'],
+ chHint:['PDF: exportera karaktärsbladet i D&D Beyond och välj filen här. Spara sedan karaktären som fil för att ta med den nästa gång.','PDF: export the character sheet from D&D Beyond and choose it here. Then save the character as a file to bring it next time.'],
  chUse:['Välj','Use'],chDel:['Ta bort','Delete'],chAct:['Aktiv','Active'],chDelQ:['Ta bort {n}? Tryck igen för att bekräfta.','Delete {n}? Tap again to confirm.'],
  mLoad:['Läser PDF…','Reading PDF…'],mLoaded:['{n} inläst!','{n} imported!'],mFail:['Kunde inte läsa PDF:en. Är det ett ifyllbart D&D Beyond-blad?','Could not read the PDF. Is it a fillable D&D Beyond sheet?'],
  defF:['Skada tar Temp HP först. Motstånd: eld (halv skada).','Damage hits Temp HP first. Resistance: fire (half damage).'],
@@ -441,7 +459,9 @@ const T={
  luChg:['Det här ändras','What changes'],luFeat:['Nya features','New features'],luAsi:['Ability Score Improvement','Ability Score Improvement'],luAsiH:['Välj +2 på en egenskap, +1 på två, eller en feat.','Pick +2 to one ability, +1 to two, or a feat.'],
  luP2:['+2 på en','+2 to one'],luP11:['+1 på två','+1 to two'],luPF:['Feat','Feat'],luFeatN:['Namn på feat','Feat name'],luGo:['LEVLA UPP!','LEVEL UP!'],luMax:['Nivå 20 är max!','Level 20 is the max!'],
  luUndo:['Ångra senaste level up','Undo last level up'],mLu:['{n} är nu nivå {l}!','{n} is now level {l}!'],mLuU:['Level up ångrad.','Level up undone.'],luNone:['Inga nya klass-features på den här nivån.','No new class features at this level.'],
- luPrep:['Du kan förbereda {n} spells. Lägg till nya under Spells.','You can prepare {n} spells. Add new ones under Spells.'],luSpell:['Glöm inte att välja nya spells under Spells.','Remember to choose new spells under Spells.'],luDrac:['Nya Draconic Spells (läggs till automatiskt)','New Draconic Spells (added automatically)'],luCan:['+1 cantrip','+1 cantrip'],fT:['Spara & ladda','Save & load'],fSave:['Spara {n} som fil','Save {n} as a file'],fSaveAll:['Spara alla som fil','Save all as a file'],fLoad:['Ladda karaktär från fil (.json)','Load character from file (.json)'],
+ luPrep:['Du kan förbereda {n} spells. Lägg till nya under Spells.','You can prepare {n} spells. Add new ones under Spells.'],luSpell:['Glöm inte att välja nya spells under Spells.','Remember to choose new spells under Spells.'],luDrac:['Nya Draconic Spells (läggs till automatiskt)','New Draconic Spells (added automatically)'],luCan:['+1 cantrip','+1 cantrip'],fT:['Spara & ladda','Save & load'],wT:['Välkommen, äventyrare!','Welcome, adventurer!'],wP:['Ladda upp din karaktärsfil (.json) för att fortsätta där du slutade, eller importera ett karaktärsblad från D&D Beyond.','Upload your character file (.json) to pick up where you left off, or import a character sheet from D&D Beyond.'],
+ wSub:['Ladda upp din karaktär för att börja','Upload your character to begin'],devL:['Laddade på den här enheten','Loaded on this device'],wGo:['Öppna','Open'],wForget:['Vill du ta bort en karaktär från enheten? Öppna den och välj Glöm i Karaktärer.','Want to remove a character from this device? Open it and choose Forget in Characters.'],
+ chForget:['Glöm','Forget'],chClose:['Stäng karaktären','Close character'],fSave:['Spara {n} som fil','Save {n} as a file'],fSaveAll:['Spara alla som fil','Save all as a file'],fLoad:['Ladda karaktär från fil (.json)','Load character from file (.json)'],
  fHint:['Filen innehåller allt: stats, HP, slots, spells, level ups, packning, anteckningar, bild och tema. Ladda in den nästa gång, på vilken enhet som helst.','The file holds everything: stats, HP, slots, spells, level ups, inventory, notes, picture and theme. Load it next time, on any device.'],
  mFileS:['Fil sparad!','File saved!'],mFileX:['Sparandet avbröts.','Saving was cancelled.'],mFileF:['Kunde inte läsa filen. Är det en sparad karaktär?','Could not read the file. Is it a saved character?'],mFileL:['{n} är inläst!','{n} loaded!'],mSpAdd:['{s} tillagd!','{s} added!'],sy_local:['Sparas på enheten','Saved on this device'],sy_conn:['Ansluter till molnet…','Connecting to cloud…'],sy_ok:['Sparat i molnet','Saved to cloud'],sy_saving:['Sparar…','Saving…'],sy_err:['Molnet nås inte – sparas lokalt','Cloud unreachable – saved locally'],sy_big:['För stort för molnet','Too large for cloud'],
  mSynced:['Hämtade dina senaste ändringar från molnet.','Loaded your latest changes from the cloud.'],combat:['Strid','Combat'],round:['Runda','Round'],nextR:['Nästa runda','Next round'],rollInit:['Slå initiativ','Roll initiative'],endC:['Avsluta strid','End combat'],
@@ -570,7 +590,7 @@ const skey=c=>c.id==='fira'?'fira-tracker-v1':'dnd-c-'+c.id;
 const pad=(a,n)=>{a=Array.isArray(a)?a.slice():[];while(a.length<n)a.push(0);return a};
 function fresh(){const ab={};C.res.forEach(r=>ab[r.id]=0);return {hp:C.maxHp,temp:0,used:pad([],9),extra:pad([],9),extraUsed:pad([],9),sp:C.spMax,ab,hd:0,dsS:0,dsF:0,conc:'',round:0,init:null,eco:[0,0,0],fx:[],cond:[],exh:0,inv:[],coins:{cp:0,sp:0,ep:0,gp:0,pp:0},notes:''}}
 function loadChar(id){
- C=id==='fira'?FIRA:(CH.find(c=>c.id===id)||FIRA);{const ov=get('dnd-ov-'+C.id);if(ov)C=applyOv(C,ov)}curId=C.id;try{if(ls.getItem('dnd-cur')!==curId)LS.set('dnd-cur',curId)}catch(e){}
+ {const base=CH.find(c=>c.id===id);if(!base){C=null;S=null;return false}C=base}{const ov=get('dnd-ov-'+C.id);if(ov)C=applyOv(C,ov)}curId=C.id;try{if(ls.getItem('dnd-cur')!==curId)LS.set('dnd-cur',curId)}catch(e){}
  S=get(skey(C));
  if(!S){S=fresh();if(C.id==='fira'){S.hp=32;S.used=pad([2,1,2,1],9)}}
  S.used=pad(S.used,9);S.extra=pad(S.extra,9);S.extraUsed=pad(S.extraUsed,9);S.ab=S.ab||{};C.res.forEach(r=>{if(S.ab[r.id]==null)S.ab[r.id]=0});S.conc=S.conc||'';const F0=fresh();for(const k of ['round','init','eco','fx','cond','exh','inv','coins','notes'])if(S[k]==null)S[k]=F0[k];
@@ -604,10 +624,10 @@ const THEMES={
  forge:{n:['Smedja','Forge'],p:'#b8662e',s:'#3fb8a8',h:'#ffe2c4',a:'#3fb8a8',d:'#3a1d0c',k:'#ffcf9a'}};
 const CLS=[['sorcerer',''],['wizard','arcane'],['warlock','eldritch'],['cleric','divine'],['paladin','divine'],['druid','nature'],['ranger','nature'],['rogue','shadow'],['fighter','steel'],['barbarian','rage'],['bard','song'],['monk','ki'],['artificer','forge']];
 const ELEM={fire:'fire',cold:'frost',lightning:'storm',thunder:'storm',acid:'acid',poison:'poison'};
-function autoTheme(c){const sub=String(L(c.sub)).toLowerCase();
+function autoTheme(c){if(!c)return 'fire';const sub=String(L(c.sub)).toLowerCase();
  for(const [k,v] of CLS)if(sub.includes(k)){if(v)return v;return ELEM[(c.elem||'fire').toLowerCase()]||'fire'}
  return 'fire'}
-function themeId(){let o='';try{o=ls.getItem('dnd-theme-'+C.id)||''}catch(e){}return THEMES[o]?o:autoTheme(C)}
+function themeId(){if(!C)return 'fire';let o='';try{o=ls.getItem('dnd-theme-'+C.id)||''}catch(e){}return THEMES[o]?o:autoTheme(C)}
 function applyTheme(){const th=THEMES[themeId()],st=document.documentElement.style;
  st.setProperty('--fire',th.p);st.setProperty('--ember',th.s);st.setProperty('--gold',th.h);st.setProperty('--frost',th.a);st.setProperty('--deep',th.d);st.setProperty('--spark',th.k);
  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=th.d}
@@ -677,6 +697,8 @@ function drawStatic(){
  applyTheme();document.documentElement.lang=lang;
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t(e.dataset.ph));
  $('lang').textContent=lang==='en'?'SV':'EN';setSync(syncSt);
+ document.body.classList.toggle('noc',!C);
+ if(!C){$('cName').textContent='D&D Tracker';$('cSub').textContent=t('wSub');$('chips').innerHTML='';$('cPic').innerHTML=emblem('D D');$('cPic').dataset.h='';renderWelcome();return}
  $('cName').textContent=C.name;$('cSub').textContent=L(C.sub);
  $('chips').innerHTML=[`AC ${C.ac}`,`Init ${C.init}`,`Prof ${C.prof}`,C.dc?`DC ${C.dc}`:'',C.atk?`${C.atk} ${lang==='en'?'to hit':'träff'}`:'',C.speed].filter(Boolean).map(x=>`<b>${esc(x)}</b>`).join('');
  const im=getImg();$('cPic').innerHTML=im?`<img class="por" src="${esc(im)}" alt="${esc(C.name)}">`:(C.fira?POR:emblem(C.name));$('cPic').dataset.h=t('imgTap');
@@ -717,7 +739,7 @@ let shownHp=null,hpAnim;
 function animHp(){const to=S.hp,from=shownHp==null?to:shownHp;shownHp=to;cancelAnimationFrame(hpAnim);
  if(RM||from===to){$('hpTxt').innerHTML=`${to}<span> / ${C.maxHp}</span>`;return}
  const t0=performance.now();const step=now=>{const k=Math.min(1,(now-t0)/450),v=Math.round(from+(to-from)*(1-(1-k)**3));$('hpTxt').innerHTML=`${v}<span> / ${C.maxHp}</span>`;if(k<1)hpAnim=requestAnimationFrame(step)};hpAnim=requestAnimationFrame(step)}
-function draw(){
+function draw(){if(!C)return;
  animHp();
  const pc=Math.max(0,Math.min(100,S.hp/C.maxHp*100));$('hpBar').style.width=pc+'%';$('hpBar').classList.toggle('low',pc<=25);
  $('tempLbl').textContent=S.temp?`+${S.temp} temp`:'';
@@ -828,6 +850,7 @@ $('ov').addEventListener('click',e=>{
  else if(id==='pRes'){push();const r=C.res.find(x=>x.resto),g=restoAmt();S.sp+=g;S.ab[r.id]++;msg('mRes',{n:g});draw();shortP()}
  else if(id==='pLong'){push();const keep={inv:S.inv,coins:S.coins,notes:S.notes,cond:S.cond,exh:Math.max(0,S.exh-1)};S=Object.assign(fresh(),keep);msg('mLong');flash();wave();big(lang==='en'?'RESTED!':'UTVILAD!');draw();closeP()}
  else if(id==='pDone')closeP();
+ else if(id==='pClose'){closeP();closeChar();return}
  else if(id==='pLuU'){const ov=getOv();const pv=ov.prev?JSON.parse(ov.prev):null;if(pv)saveOv(pv);else LS.remove('dnd-ov-'+C.id);const oldMax=C.maxHp;reloadC();S.hp=Math.max(1,Math.min(C.maxHp,S.hp-(oldMax-C.maxHp)));S.sp=Math.min(S.sp,C.spMax);draw();msg('mLuU');charP();return}
  else if(id==='pFileS'){saveFile(charFile(),fileName(C.name+' niva '+C.level));return}
  else if(id==='pFileA'){saveFile(backup(),'DnD alla karaktarer '+new Date().toISOString().slice(0,10)+'.json');return}
@@ -841,39 +864,37 @@ $('ov').addEventListener('click',e=>{
  const b=e.target.closest('[data-ch]');
  if(b){const [act,cid]=b.dataset.ch.split(':');
   if(act==='use'){loadChar(cid);drawStatic();draw();closeP();window.scrollTo({top:0,behavior:'smooth'})}
-  if(act==='del'){if(b.dataset.sure){CH=CH.filter(c=>c.id!==cid);put('dnd-chars',CH);try{LS.remove('dnd-c-'+cid);LS.remove('dnd-img-'+cid);LS.remove('dnd-theme-'+cid);LS.remove('dnd-ov-'+cid)}catch(x){}if(curId===cid){loadChar('fira');drawStatic();draw()}charP()}else{b.dataset.sure=1;b.textContent=t('chDel')+'?'}}
+  if(act==='del'){if(b.dataset.sure){CH=CH.filter(c=>c.id!==cid);put('dnd-chars',CH);try{LS.remove('dnd-c-'+cid);LS.remove('dnd-img-'+cid);LS.remove('dnd-theme-'+cid);LS.remove('dnd-ov-'+cid)}catch(x){}if(C&&C.id===cid)closeChar();charP()}else{b.dataset.sure=1;b.textContent=t('chForget')+'?'}}
  }
 });
 $('bShort').onclick=()=>{rolls=[];push();let any=0;C.res.forEach(r=>{if(r.rest==='short'&&S.ab[r.id]){S.ab[r.id]=0;any=1}});if(any)draw();shortP()};
 $('bLong').onclick=longP;
 
 // ---------- characters + PDF import ----------
-const themeOv=()=>{let o='';try{o=ls.getItem('dnd-theme-'+C.id)||''}catch(e){}return THEMES[o]?o:''};
+const themeOv=()=>{if(!C)return '';let o='';try{o=ls.getItem('dnd-theme-'+C.id)||''}catch(e){}return THEMES[o]?o:''};
 function charP(){
- const list=[FIRA,...CH];
- $('pn').innerHTML=`<h3>${t('chT')}</h3><div class="cl">${list.map(c=>`<div class="${c.id===curId?'on':''}"><div><b>${esc(c.name)}</b><span>${esc(L(c.sub))}</span></div><div class="row">${c.id===curId?`<em class="tag">${t('chAct')}</em>`:`<button class="go" data-ch="use:${esc(c.id)}">${t('chUse')}</button>`}${c.id!=='fira'?`<button class="gy" data-ch="del:${esc(c.id)}">${t('chDel')}</button>`:''}</div></div>`).join('')}</div>
+ const has=!!C;
+ $('pn').innerHTML=`<h3>${t('chT')}</h3>
+ ${CH.length?`<p class="note">${t('devL')}</p><div class="cl">${CH.map(c=>`<div class="${has&&c.id===C.id?'on':''}"><div><b>${esc(c.name)}</b><span>${esc(L(c.sub))}</span></div><div class="row">${has&&c.id===C.id?`<em class="tag">${t('chAct')}</em>`:`<button class="go" data-ch="use:${esc(c.id)}">${t('chUse')}</button>`}<button class="gy" data-ch="del:${esc(c.id)}">${t('chForget')}</button></div></div>`).join('')}</div>`:''}
+ ${has?`<div class="row" style="margin:8px 0"><button class="gy" id="pClose">${t('chClose')}</button></div>`:''}
  <h3 style="margin-top:14px;font-size:18px">${t('fT')}</h3>
- <div class="row" style="margin:8px 0"><button class="go" id="pFileS">${t('fSave',{n:esc(C.name)})}</button><button class="gy" id="pFileA">${t('fSaveAll')}</button></div>
+ ${has?`<div class="row" style="margin:8px 0"><button class="go" id="pFileS">${t('fSave',{n:esc(C.name)})}</button>${CH.length>1?`<button class="gy" id="pFileA">${t('fSaveAll')}</button>`:''}</div>`:''}
  <label class="file">${t('fLoad')}<input type="file" id="jsonIn" accept="application/json,.json"></label>
  <p class="note">${t('fHint')}</p>
- <p><b>${t('thT',{n:esc(C.name)})}</b></p><div class="th"><button data-th="" class="${themeOv()?'':'on'}"><i style="background:conic-gradient(#e2482a,#2f8fd8,#3f8f4f,#7b2fbf,#e2482a)"></i>Auto (${esc(L(THEMES[autoTheme(C)].n))})</button>${Object.entries(THEMES).map(([k,v])=>`<button data-th="${k}" class="${themeOv()===k?'on':''}"><i style="background:linear-gradient(135deg,${v.s},${v.p} 50%,${v.d})"></i>${esc(L(v.n))}</button>`).join('')}</div>
- <div class="row" style="margin:10px 0"><button class="go" id="pImg">${t('imgAdd')}</button>${getImg()?`<button class="gy" id="pImgDel">${t('imgDel')}</button>`:''}</div>
- <h3 style="margin-top:14px;font-size:18px">PDF</h3>
  <label class="file">${t('chImp')}<input type="file" id="fileIn" accept="application/pdf,.pdf"></label>
  <p class="note">${t('chHint')}</p>
- ${getOv().prev!==undefined?`<div class="row" style="margin-top:10px"><button class="gy" id="pLuU">${t('luUndo')}</button></div>`:''}
- <h3 style="margin-top:16px;font-size:18px">${t('bkT')}</h3><p class="note">${t('bkHint')}</p>
- <div class="row" style="margin:8px 0"><button class="fr" id="pBkC">${t('bkCopy')}</button></div>
- <textarea id="bkT" style="min-height:90px" placeholder="${t('bkPaste')}"></textarea>
- <div class="row" style="margin-top:8px"><button class="go" id="pBkL">${t('bkLoad')}</button></div>
+ ${has?`<p><b>${t('thT',{n:esc(C.name)})}</b></p><div class="th"><button data-th="" class="${themeOv()?'':'on'}"><i style="background:conic-gradient(#e2482a,#2f8fd8,#3f8f4f,#7b2fbf,#e2482a)"></i>Auto (${esc(L(THEMES[autoTheme(C)].n))})</button>${Object.entries(THEMES).map(([k,v])=>`<button data-th="${k}" class="${themeOv()===k?'on':''}"><i style="background:linear-gradient(135deg,${v.s},${v.p} 50%,${v.d})"></i>${esc(L(v.n))}</button>`).join('')}</div>
+ <div class="row" style="margin:10px 0"><button class="go" id="pImg">${t('imgAdd')}</button>${getImg()?`<button class="gy" id="pImgDel">${t('imgDel')}</button>`:''}</div>
+ ${getOv().prev!==undefined?`<div class="row" style="margin-top:10px"><button class="gy" id="pLuU">${t('luUndo')}</button></div>`:''}`:''}
  <div class="row" style="margin-top:12px"><button class="gy" id="pDone">${t('srDone')}</button></div>`;
  $('ov').classList.add('on');
  $('fileIn').onchange=e=>{const f=e.target.files[0];if(f)importPdf(f)};
  $('jsonIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadCharFile(f)};
 }
+function closeChar(){C=null;S=null;curId='';try{LS.remove('dnd-cur')}catch(e){}drawStatic();window.scrollTo({top:0,behavior:'smooth'})}
 $('bChar').onclick=charP;
-function getImg(){try{return ls.getItem('dnd-img-'+C.id)||''}catch(e){return ''}}
-$('cPic').onclick=()=>$('imgIn').click();
+function getImg(){if(!C)return '';try{return ls.getItem('dnd-img-'+C.id)||''}catch(e){return ''}}
+$('cPic').onclick=()=>{if(C)$('imgIn').click()};
 $('imgIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  const url=URL.createObjectURL(f),img=new Image();
  img.onload=()=>{const N=480,cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d');
@@ -1010,16 +1031,24 @@ $('itAdd').onclick=()=>{const n=$('itN').value.trim();if(!n)return;push();const 
 $('itN').addEventListener('keydown',e=>{if(e.key==='Enter')$('itAdd').click()});
 $('fxN').addEventListener('keydown',e=>{if(e.key==='Enter')$('fxAdd').click()});
 let nt;$('notesT').addEventListener('input',e=>{S.notes=e.target.value;clearTimeout(nt);nt=setTimeout(save,400)});
+// ---------- welcome ----------
+function renderWelcome(){
+ $('wList').innerHTML=CH.length?`<h2 style="margin-top:16px;font-size:18px">${t('devL')}</h2><div class="wl">${CH.map(c=>`<button data-wc="${esc(c.id)}"><div><b>${esc(c.name)}</b><span>${esc(L(c.sub))}</span></div><em>${t('wGo')}</em></button>`).join('')}</div><p class="note">${t('wForget')}</p>`:'';
+}
+$('wList').onclick=e=>{const b=e.target.closest('[data-wc]');if(!b)return;if(loadChar(b.dataset.wc)!==false){drawStatic();draw();wave()}};
+$('wJson').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadCharFile(f)};
+$('wPdf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importPdf(f)};
 // ---------- save / load file ----------
 const fileName=n=>String(n).normalize('NFKD').replace(/[^\w\s-]/g,'').trim().replace(/\s+/g,' ')+'.json';
-function charFile(){return JSON.stringify({type:'dnd-character',v:2,saved:new Date().toISOString(),id:C.id,name:C.name,char:C.id==='fira'?null:(CH.find(c=>c.id===C.id)||null),ov:get('dnd-ov-'+C.id),state:S,img:getImg()||null,theme:themeOv()||null})}
+function charFile(){return JSON.stringify({type:'dnd-character',v:2,saved:new Date().toISOString(),id:C.id,name:C.name,char:CH.find(c=>c.id===C.id)||null,ov:get('dnd-ov-'+C.id),state:S,img:getImg()||null,theme:themeOv()||null})}
 async function saveFile(data,fn){
  if(window.claude&&claude.use){try{const dl=await claude.use('downloads');if(dl){try{await dl.save({filename:fn,data});msg('mFileS')}catch(e){msg('mFileX')}return}}catch(e){}}
  try{const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);msg('mFileS')}catch(e){msg('mFileF')}}
 async function loadCharFile(f){
  try{const o=JSON.parse(await f.text());
   if(o&&o.type==='dnd-character'&&typeof o.id==='string'){
-   if(o.id!=='fira'){if(!o.char||!o.char.name)throw 0;o.char.id=o.id;CH=CH.filter(c=>c.id!==o.id);CH.push(o.char);put('dnd-chars',CH)}
+   if(o.id==='fira'&&!o.char)o.char=JSON.parse(JSON.stringify(FIRA));
+   if(!o.char||!o.char.name)throw 0;o.char.id=o.id;CH=CH.filter(c=>c.id!==o.id);CH.push(o.char);put('dnd-chars',CH);
    if(o.ov)put('dnd-ov-'+o.id,o.ov);else LS.remove('dnd-ov-'+o.id);
    if(o.state)put(o.id==='fira'?'fira-tracker-v1':'dnd-c-'+o.id,o.state);
    if(typeof o.img==='string'&&o.img.startsWith('data:image/'))LS.set('dnd-img-'+o.id,o.img);else LS.remove('dnd-img-'+o.id);
@@ -1168,7 +1197,7 @@ $('asAdd').onclick=()=>{const n=$('asN').value.trim();if(!n)return;const ov=getO
  saveOv(ov);['asN','asSv','asDu','asD'].forEach(x=>$(x).value='');reloadC();msg('mSpAdd',{s:n})};
 
 $('lang').onclick=()=>{lang=lang==='en'?'sv':'en';try{LS.set('fira-lang',lang)}catch(e){}drawStatic();draw()};
-loadChar(curId);drawStatic();draw();setSync(syncSt);startSync();
+C=null;drawStatic();
 if(!RM&&'IntersectionObserver' in window){document.documentElement.classList.add('js-rv');const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}}),{threshold:.08});document.querySelectorAll('main section').forEach(sec=>io.observe(sec))}
 }
 </script>
